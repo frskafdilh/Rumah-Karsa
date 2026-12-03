@@ -1,0 +1,23 @@
+.app-empty-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #f9fafb;
+}
+
+.app-empty-content {
+  text-align: center;
+}
+
+.app-empty-title {
+  margin: 0;
+  color: #1f2937;
+  font-size: 1.875rem;
+  font-weight: 700;
+}
+
+.app-empty-description {
+  margin-top: 1rem;
+  color: #4b5563;
+}
