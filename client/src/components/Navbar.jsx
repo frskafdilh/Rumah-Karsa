@@ -46,14 +46,22 @@ export default function Navbar() {
           <ul className="site-links">
             {links.map((link) => (
               <li key={link.href}>
-                <a href={link.href} className="nav-link" onClick={closeMenu}>
+                <a
+                  href={link.href}
+                  className="nav-link"
+                  onClick={closeMenu}
+                >
                   {link.label}
                 </a>
               </li>
             ))}
           </ul>
 
-          <a href="#visit" className="btn-primary visit-button" onClick={closeMenu}>
+          <a
+            href="#visit"
+            className="btn-primary visit-button"
+            onClick={closeMenu}
+          >
             Jadwalkan Kunjungan
           </a>
         </div>

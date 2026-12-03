@@ -172,9 +172,17 @@ export default function PropertySection() {
   const [selectedProperty, setSelectedProperty] = useState(null);
 
   const filteredProperties = propertiesData.filter((property) => {
-    const matchType = selectedType === "Semua" || property.kategori === selectedType;
-    const matchStatus = selectedStatus === "Semua" || property.status.includes(selectedStatus);
-    const matchLocation = property.lokasi.toLowerCase().includes(selectedLocation.toLowerCase());
+    const matchType =
+      selectedType === "Semua" || property.kategori === selectedType;
+
+    const matchStatus =
+      selectedStatus === "Semua" ||
+      property.status.includes(selectedStatus);
+
+    const matchLocation = property.lokasi
+      .toLowerCase()
+      .includes(selectedLocation.toLowerCase());
+
     return matchType && matchStatus && matchLocation;
   });
 
@@ -187,11 +195,17 @@ export default function PropertySection() {
       ].filter((item) => item.value)
     : [];
 
-    useEffect(() => {
+  useEffect(() => {
     if (!selectedProperty) return;
+
     document.body.style.overflow = "hidden";
-    const handleEscape = (e) => e.key === "Escape" && setSelectedProperty(null);
+
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setSelectedProperty(null);
+    };
+
     window.addEventListener("keydown", handleEscape);
+
     return () => {
       document.body.style.overflow = "auto";
       window.removeEventListener("keydown", handleEscape);
@@ -199,15 +213,14 @@ export default function PropertySection() {
   }, [selectedProperty]);
 
   return (
-    <section id="properties" className="bg-[#F7F3ED] px-6 py-16">
-      <div className="mx-auto max-w-7xl">
-
+    <section id="properties" className="property-section">
+      <div className="property-container">
         <div className="property-heading">
           <div className="property-title">
             <span className="property-eyebrow">PROPERTI PILIHAN</span>
             <h2>Temukan Properti Terbaik Untuk Anda</h2>
           </div>
-          
+
           <div className="property-filters">
             <span className="filter-label">Filter:</span>
 
@@ -217,7 +230,9 @@ export default function PropertySection() {
                   key={type}
                   type="button"
                   onClick={() => setSelectedType(type)}
-                  className={`filter-chip ${selectedType === type ? "active" : ""}`}
+                  className={`filter-chip ${
+                    selectedType === type ? "active" : ""
+                  }`}
                 >
                   {type}
                 </button>
@@ -232,7 +247,11 @@ export default function PropertySection() {
                   onClick={() => setSelectedStatus(status)}
                   className={`filter-chip ${
                     selectedStatus === status
-                      ? status === "Dijual" ? "active-sold" : status === "Disewakan" ? "active-rent" : "active"
+                      ? status === "Dijual"
+                        ? "active-sold"
+                        : status === "Disewakan"
+                          ? "active-rent"
+                          : "active"
                       : ""
                   }`}
                 >
@@ -242,10 +261,19 @@ export default function PropertySection() {
             </div>
 
             <label className="location-search">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
                 <circle cx="11" cy="11" r="7" />
                 <path d="m16 16 4 4" />
               </svg>
+
               <input
                 type="search"
                 value={selectedLocation}
@@ -256,117 +284,180 @@ export default function PropertySection() {
           </div>
         </div>
 
-        <p className="mt-4 text-sm text-[#18344B]/70">
+        <p className="property-count">
           Menampilkan {filteredProperties.length} properti
         </p>
 
         {filteredProperties.length > 0 ? (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="property-grid">
             {filteredProperties.map((property) => (
-              <article key={property.nama} className="overflow-hidden rounded-xl border border-[#18344B]/10 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <button type="button" onClick={() => setSelectedProperty(property)} className="group block w-full text-left">
-                  <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden bg-[#EFE7DB]">
+              <article key={property.nama} className="property-card">
+                <button
+                  type="button"
+                  onClick={() => setSelectedProperty(property)}
+                  className="property-card-button"
+                >
+                  <div className="property-image-wrapper">
                     <img
                       src={property.gambarUtama}
                       alt={property.nama}
                       loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="property-image"
                     />
-                    <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[#18344B]">
+
+                    <span className="property-status">
                       {property.status.join(" & ")}
                     </span>
                   </div>
-                  <div className="p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#F7F3ED] px-2 py-1 text-xs font-medium text-[#B68157]">
+
+                  <div className="property-card-content">
+                    <div className="property-card-meta">
+                      <span className="property-category">
                         {property.kategori}
                       </span>
-                      <span className="text-xs font-medium text-[#B68157]">Detail →</span>
+
+                      <span className="property-detail-link">
+                        Detail →
+                      </span>
                     </div>
-                    <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-[#18344B]">
-                      {property.nama}
-                    </h3>
-                    <p className="mt-2 truncate text-xs text-[#18344B]/70">{property.lokasi}</p>
-                    {property.hargaJual && <p className="mt-3 text-sm font-semibold text-[#18344B]">Rp {property.hargaJual}</p>}
-                    {property.hargaSewa && <p className="mt-1 text-xs text-[#18344B]/70">Sewa Rp {property.hargaSewa}</p>}
+
+                    <h3 className="property-name">{property.nama}</h3>
+
+                    <p className="property-location">{property.lokasi}</p>
+
+                    {property.hargaJual && (
+                      <p className="property-sale-price">
+                        Rp {property.hargaJual}
+                      </p>
+                    )}
+
+                    {property.hargaSewa && (
+                      <p className="property-rent-price">
+                        Sewa Rp {property.hargaSewa}
+                      </p>
+                    )}
                   </div>
                 </button>
               </article>
             ))}
           </div>
         ) : (
-          <p className="mt-8 rounded-xl border border-[#18344B]/10 bg-white p-6 text-center text-sm text-[#18344B]/70">
+          <p className="property-empty-state">
             Tidak ada properti yang sesuai dengan filter tersebut.
           </p>
         )}
       </div>
 
       {selectedProperty && (
-        <div className="modal-overlay" onClick={() => setSelectedProperty(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            
+        <div
+          className="modal-overlay"
+          onClick={() => setSelectedProperty(null)}
+        >
+          <div
+            className="modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-image-col">
-              <h3 className="text-sm font-semibold">⌂ Detail Properti</h3>
-              <div className="modal-image-wrap mt-4">
-                <img src={selectedProperty.gambarUtama} alt={selectedProperty.nama} className="modal-image" />
+              <h3 className="modal-image-heading">⌂ Detail Properti</h3>
+
+              <div className="modal-image-wrap">
+                <img
+                  src={selectedProperty.gambarUtama}
+                  alt={selectedProperty.nama}
+                  className="modal-image"
+                />
               </div>
             </div>
 
             <div className="modal-info-col">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
-                  <span className="modal-badge">{selectedProperty.tipe}</span>
-                  <span className="modal-badge">{selectedProperty.status.join(" & ")}</span>
+              <div className="modal-header">
+                <div className="modal-badges">
+                  <span className="modal-badge">
+                    {selectedProperty.tipe}
+                  </span>
+
+                  <span className="modal-badge">
+                    {selectedProperty.status.join(" & ")}
+                  </span>
                 </div>
-                <button onClick={() => setSelectedProperty(null)} className="shrink-0 rounded-full px-2 py-1 text-xl leading-none transition hover:bg-white/10">
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedProperty(null)}
+                  className="modal-close"
+                  aria-label="Tutup detail properti"
+                >
                   ×
                 </button>
               </div>
-              
-              <h3 className="mt-4 text-xl font-semibold leading-snug">{selectedProperty.nama}</h3>
-              <p className="mt-2 text-sm text-[#F7F3ED]/70">{selectedProperty.lokasi}</p>
-              
-              {(selectedProperty.hargaJual || selectedProperty.hargaSewa) && (
-                <div className="mt-4 space-y-1">
-                  {selectedProperty.hargaJual && <p className="text-xl font-bold text-[#D0A078]">Rp {selectedProperty.hargaJual}</p>}
-                  {selectedProperty.hargaSewa && <p className="text-sm text-[#F7F3ED]/80">Sewa Rp {selectedProperty.hargaSewa}</p>}
+
+              <h3 className="modal-title">{selectedProperty.nama}</h3>
+
+              <p className="modal-location">{selectedProperty.lokasi}</p>
+
+              {(selectedProperty.hargaJual ||
+                selectedProperty.hargaSewa) && (
+                <div className="modal-prices">
+                  {selectedProperty.hargaJual && (
+                    <p className="modal-sale-price">
+                      Rp {selectedProperty.hargaJual}
+                    </p>
+                  )}
+
+                  {selectedProperty.hargaSewa && (
+                    <p className="modal-rent-price">
+                      Sewa Rp {selectedProperty.hargaSewa}
+                    </p>
+                  )}
                 </div>
               )}
-              
+
               {specifications.length > 0 && (
                 <div className="modal-spec-grid">
                   {specifications.map((item) => (
                     <div key={item.label} className="modal-spec-item">
-                      <p className="text-xs text-[#F7F3ED]/60">{item.label}</p>
-                      <p className="mt-1 text-sm font-medium">{item.value}</p>
+                      <p className="spec-label">{item.label}</p>
+                      <p className="spec-value">{item.value}</p>
                     </div>
                   ))}
                 </div>
               )}
-              
+
               {selectedProperty.deskripsi && (
-                <div className="mt-5">
-                  <h4 className="text-sm font-semibold">Deskripsi</h4>
-                  <p className="mt-2 text-sm leading-relaxed text-[#F7F3ED]/75">{selectedProperty.deskripsi}</p>
+                <div className="modal-section">
+                  <h4>Deskripsi</h4>
+                  <p className="modal-description">
+                    {selectedProperty.deskripsi}
+                  </p>
                 </div>
               )}
-              
+
               {selectedProperty.fasilitas.length > 0 && (
-                <div className="mt-5">
-                  <h4 className="text-sm font-semibold">Fasilitas</h4>
-                  <ul className="mt-2 flex flex-wrap gap-2">
+                <div className="modal-section">
+                  <h4>Fasilitas</h4>
+
+                  <ul className="modal-facilities">
                     {selectedProperty.fasilitas.map((facility) => (
-                      <li key={facility} className="rounded-full bg-white/5 px-3 py-1 text-xs">{facility}</li>
+                      <li key={facility}>{facility}</li>
                     ))}
                   </ul>
                 </div>
               )}
-              
-              <div className="mt-auto flex flex-wrap gap-2 pt-6">
-                <a href="#calculator" onClick={() => setSelectedProperty(null)} className="flex-1 rounded-lg border border-[#F7F3ED]/30 px-3 py-2.5 text-center text-xs font-semibold transition hover:bg-white/10">
+
+              <div className="modal-actions">
+                <a
+                  href="#calculator"
+                  onClick={() => setSelectedProperty(null)}
+                  className="modal-action-primary"
+                >
                   Simulasi Cicilan
                 </a>
-                <a href="#visit" onClick={() => setSelectedProperty(null)} className="flex-1 rounded-lg bg-[#D0A078] px-3 py-2.5 text-center text-xs font-semibold text-[#18344B] transition hover:opacity-90">
+
+                <a
+                  href="#visit"
+                  onClick={() => setSelectedProperty(null)}
+                  className="modal-action-secondary"
+                >
                   Jadwalkan Kunjungan
                 </a>
               </div>
