@@ -669,3 +669,49 @@
 @media (prefers-reduced-motion: reduce) {
   .rk-footer a { transition: none; }
 }
+
+.site-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-masuk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 8px;
+  background: var(--caramel);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.btn-masuk:hover {
+  background: var(--brown);
+  transform: translateY(-1px);
+}
+
+.btn-masuk svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .site-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+  .btn-masuk,
+  .visit-button {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { User } from 'lucide-react'
 import logoImg from '../assets/logo.png'
 
 const links = [
@@ -53,9 +55,15 @@ export default function Navbar() {
             ))}
           </ul>
 
-          <a href="#visit" className="btn-primary visit-button" onClick={closeMenu}>
-            Jadwalkan Kunjungan
-          </a>
+          <div className="site-actions">
+            <a href="#visit" className="btn-primary visit-button" onClick={closeMenu}>
+              Jadwalkan Kunjungan
+            </a>
+            <Link to="/masuk" className="btn-masuk" onClick={closeMenu}>
+              <User size={18} strokeWidth={2} />
+              Masuk
+            </Link>
+          </div>
         </div>
       </nav>
     </header>
