@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import pool from "./config/database.js";
+import autentikasiRoutes from "./routes/autentikasi.js";
 
 const app = express();
 
@@ -27,5 +28,7 @@ app.get("/api/health", async (req, res) => {
     });
   }
 });
+
+app.use("/api", autentikasiRoutes);
 
 export default app;
