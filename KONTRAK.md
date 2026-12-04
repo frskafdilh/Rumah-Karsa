@@ -5,8 +5,9 @@
 ## 1. Daftar Endpoint API
 | Metode | Alamat | Pemilik | Deskripsi | Isi Permintaan | Isi Jawaban |
 | --- | --- | --- | --- | --- | --- |
-| POST | /api/daftar | Friska | Daftar pengguna baru | | |
-| POST | /api/masuk | Friska | Login pengguna | | |
+| POST | /api/daftar | Friska | Daftar pengguna baru (otomatis peran pelanggan) | `{nama, email, kata_sandi}` | 201 `{success, data:{token, pengguna}}`. Gagal: 400 input salah, 409 email sudah ada |
+| POST | /api/masuk | Friska | Login pengguna | `{email, kata_sandi}` | 200 `{success, data:{token, pengguna}}`. Gagal: 400 kosong, 401 email/sandi salah |
+| POST | /api/keluar | Friska | Keluar (frontend hapus token) | - | 200 `{success, message}` |
 | GET | /api/properti | Bunga | Daftar properti | | |
 | POST | /api/transaksi | Sri | Buat transaksi (tunai penuh, tunai bertahap, atau KPR) | `id_properti`, `jenis_pelunasan`, `skema_pembayaran`, `dp_persen`, `id_bank` (detail di 1.1) | 201 + data transaksi (detail di 1.1) |
 | PATCH | /api/transaksi/:id/status | Sri | Ubah status transaksi sesuai aturan Bagian 5; status properti ikut berubah | `status_baru`, `catatan` (opsional) (detail di 1.2) | 200 + data transaksi terbaru (detail di 1.2) |
@@ -316,3 +317,14 @@ Perpindahan di luar tabel ini ditolak dengan status 409.
 - [ ] Tiar: API dan formulir kunjungan di main
 - [ ] Sri: halaman pemesanan dan status KPR di main
 - [ ] Mei: halaman pembayaran dan verifikasi di main
+
+## 7. Autentikasi (diisi: Friska)
+
+- Token dikirim lewat header `Authorization: Bearer <token>`.
+- Isi token: `sub` (id_pengguna) dan `peran` (admin / agen / pelanggan).
+- Contoh daftar berhasil (201):
+  `{"success":true,"data":{"token":"...","pengguna":{"id_pengguna":5,"nama":"Budi","email":"budi@mail.com","peran":"pelanggan"}}}`
+- Middleware di `server/src/middleware/otentikasi.js`:
+  - `wajibMasuk`: 401 jika token hilang atau salah. Mengisi `req.pengguna = { id_pengguna, peran }`.
+  - `wajibPeran("admin")`: 403 jika peran tidak cocok. Dipasang setelah `wajibMasuk`.
+- Variabel environment tambahan: `JWT_SECRET`, `JWT_EXPIRES_IN` (opsional, default 1d).
