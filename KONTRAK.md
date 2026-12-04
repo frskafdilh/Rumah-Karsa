@@ -17,10 +17,9 @@
 
 **Fungsi:** membuat transaksi pembelian untuk satu properti. Mendukung tiga jalur: tunai penuh, tunai bertahap, dan KPR.
 
-**Autentikasi:** wajib login.
-- Sementara (pengujian lokal): header `x-user-id: <id_pengguna>`.
-- Setelah middleware autentikasi tersedia: header `Authorization: Bearer <token>`.
-- `id_pengguna` selalu diambil dari login, **bukan dari body**.
+**Autentikasi:** wajib login (peran apa pun boleh), memakai `wajibMasuk` (lihat Bagian 7).
+- Header: `Authorization: Bearer <token>`. Token didapat dari `/api/masuk` atau `/api/daftar`.
+- `id_pengguna` selalu diambil dari token, **bukan dari body**.
 
 **Request body (JSON):**
 
@@ -94,7 +93,8 @@ Catatan: kolom bertipe `numeric` (`total_nilai`, `dp_persen`) dikirim sebagai **
 | 400 | Tunai penuh membawa `dp_persen` | `Tunai penuh tidak memakai DP` |
 | 400 | Bertahap/KPR tanpa `dp_persen` 1-99 | `dp_persen wajib diisi dengan angka 1-99` |
 | 400 | KPR tanpa `id_bank` | `id_bank wajib untuk KPR` |
-| 401 | Belum login | `Belum login (x-user-id kosong)` |
+| 401 | Header Authorization kosong atau bukan Bearer | `Token tidak ada` |
+| 401 | Token salah atau kedaluwarsa | `Token tidak valid atau kedaluwarsa` |
 | 404 | Properti tidak ada | `Properti tidak ditemukan` |
 | 404 | Bank tidak ada atau tidak aktif | `Bank tidak ditemukan atau tidak aktif` |
 | 409 | Properti `dijual = false` atau harga kosong | `Properti ini tidak dijual` |
@@ -109,7 +109,8 @@ Format response gagal selalu: `{ "success": false, "message": "..." }`.
 - Status properti **tidak berubah** saat transaksi dibuat. Properti baru menjadi `dipesan` setelah DP terverifikasi (lihat Bagian 5).
 - Kedua penyimpanan berjalan dalam satu transaksi database: jika salah satu gagal, keduanya dibatalkan.
 
-**Hasil Postman (4 Desember 2026):**
+**Hasil Postman (4 Desember) :**
+**Diuji ulang dengan login asli (4 Desember):** tunai penuh dengan token pelanggan (201, `id_pengguna` diambil dari token) dan request tanpa token (401, `Token tidak ada`). Jalur tunai bertahap dan KPR belum diuji ulang dengan token, tetapi logikanya tidak berubah.
 
 | Kasus | Status | Hasil |
 | --- | --- | --- |
@@ -125,13 +126,14 @@ Format response gagal selalu: `{ "success": false, "message": "..." }`.
 | KPR dengan bank tidak ada | 404 | Lulus |
 | KPR tanpa bank | 400 | Lulus |
 
-### 1.2 PATCH /api/transaksi/:id/status (diisi: Sri)
+### 1.2 PATCH /api/transaksi/:id/status (Sri)
 
 **Fungsi:** mengubah status transaksi, hanya lewat perpindahan yang diizinkan (lihat Bagian 5). Status properti ikut berubah otomatis bila perlu. Untuk status KPR, kolom `status_kpr`, tanggal, dan petugas ikut tercatat sebagai jejak audit.
 
-**Autentikasi:** wajib login (sementara `x-user-id`, nanti `Authorization: Bearer <token>`).
-- Pembatasan peran (admin/agen saja) **belum dipasang**. Akan ditambahkan setelah middleware peran tersedia.
-- Id pengguna dari login disimpan sebagai petugas yang mengubah status.
+**Autentikasi:** wajib login dengan peran **admin atau agen**, memakai `wajibMasuk` lalu `wajibPeran("admin", "agen")` (lihat Bagian 7).
+- Header: `Authorization: Bearer <token>`.
+- Pelanggan ditolak dengan 403.
+- Id pengguna dari token disimpan sebagai petugas yang mengubah status (`diperbarui_kpr_oleh` untuk status KPR).
 
 **Parameter alamat:** `:id` = `id_transaksi`. Contoh: `PATCH /api/transaksi/7/status`.
 
@@ -186,7 +188,9 @@ Format response gagal selalu: `{ "success": false, "message": "..." }`.
 | 400 | `:id` bukan angka bulat positif | `ID transaksi tidak valid` |
 | 400 | `status_baru` kosong | `status_baru wajib diisi` |
 | 400 | `status_baru` bukan nilai di Bagian 3 | `Status baru tidak dikenal` |
-| 401 | Belum login | `Belum login (x-user-id kosong)` |
+| 401 | Header Authorization kosong atau bukan Bearer | `Token tidak ada` |
+| 401 | Token salah atau kedaluwarsa | `Token tidak valid atau kedaluwarsa` |
+| 403 | Peran bukan admin atau agen | `Tidak punya hak akses` |
 | 404 | Transaksi tidak ada | `Transaksi tidak ditemukan` |
 | 409 | Perpindahan tidak diizinkan | `Status tidak boleh pindah dari <lama> ke <baru>` |
 | 409 | `menunggu_pelunasan` untuk transaksi bukan tunai bertahap | `Status ini hanya untuk tunai bertahap` |
@@ -239,8 +243,11 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 | Tunai ke status KPR (`menunggu_kpr`) | 409 | Lulus |
 | Status tidak dikenal | 400 | Lulus |
 | ID transaksi tidak ada | 404 | Lulus |
+| Token pelanggan mengubah status | 403 | Lulus |
+| Token admin: `menunggu_pembayaran` ke `lunas` | 200 | Lulus |
+| Tanpa token | 401 | Lulus |
 
-**Belum diuji:** `kpr_ditolak`, `dibatalkan` dari status non-akhir, `:id` bukan angka, `status_baru` kosong, dan request tanpa login pada endpoint ini.
+**Belum diuji:** `kpr_ditolak`, `dibatalkan` dari status non-akhir, `:id` bukan angka, `status_baru` kosong, token salah/kedaluwarsa, dan peran `agen`.
 
 **Perlu disepakati tim:**
 - Saat `dibatalkan`, properti saat ini langsung kembali `tersedia`. Dokumen rancangan menyebut properti baru dikembalikan setelah kewajiban terkait selesai (misalnya pengembalian DP).

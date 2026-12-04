@@ -2,7 +2,7 @@ import * as transaksiService from "../services/transaksi.service.js";
 
 export async function buatTransaksi(req, res) {
   try {
-    const data = await transaksiService.buatTransaksi(req.user.id, req.body);
+    const data = await transaksiService.buatTransaksi(req.pengguna.id_pengguna, req.body);
 
     res.status(201).json({
       success: true,
@@ -37,7 +37,7 @@ export async function perbaruiStatus(req, res) {
     const data = await transaksiService.perbaruiStatusTransaksi(
       idTransaksi,
       status_baru,
-      req.user.id,
+      req.pengguna.id_pengguna,
       catatan
     );
 
