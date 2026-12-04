@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import pool from "./config/database.js";
+import kunjunganRoutes from "./routes/kunjunganRoutes.js";
 
 const app = express();
 
@@ -28,4 +29,5 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
+app.use("/api/kunjungan", kunjunganRoutes);
 export default app;

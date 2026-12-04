@@ -1,0 +1,94 @@
+import * as kunjunganService from "../services/kunjunganService.js";
+
+const STATUS_VALID = ["tertunda", "dikonfirmasi", "selesai", "dibatalkan"];
+const FORMAT_TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
+const FORMAT_WAKTU = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function kirim(res, kode, success, message, data) {
+  const body = { success, message };
+  if (data !== undefined) body.data = data;
+  res.status(kode).json(body);
+}
+
+function tanganiError(res, error) {
+  if (error.code === "23503") {
+    return kirim(res, 400, false, "Pengguna atau properti tidak ditemukan");
+  }
+  if (error.code === "22007" || error.code === "22008") {
+    return kirim(res, 400, false, "Tanggal atau waktu tidak valid");
+  }
+  if (error.code === "22P02") {
+    return kirim(res, 400, false, "ID tidak valid");
+  }
+  console.error("Error kunjungan:", error.message);
+  kirim(res, 500, false, "Terjadi kesalahan pada server");
+}
+
+export async function buatKunjungan(req, res) {
+  const { id_pengguna, id_properti, tanggal_kunjungan, waktu_kunjungan, pesan } = req.body || {};
+
+  if (!id_pengguna || !id_properti || !tanggal_kunjungan || !waktu_kunjungan) {
+    return kirim(res, 400, false, "Pengguna, properti, tanggal, dan waktu kunjungan wajib diisi");
+  }
+
+  if (!FORMAT_TANGGAL.test(tanggal_kunjungan) || !FORMAT_WAKTU.test(waktu_kunjungan)) {
+    return kirim(res, 400, false, "Format tanggal (YYYY-MM-DD) atau waktu (HH:MM) salah");
+  }
+
+  const hariIni = new Date().toLocaleDateString("en-CA");
+  if (tanggal_kunjungan < hariIni) {
+    return kirim(res, 400, false, "Tanggal kunjungan tidak boleh sebelum hari ini");
+  }
+
+  try {
+    const data = await kunjunganService.buatKunjungan({
+      idPengguna: id_pengguna,
+      idProperti: id_properti,
+      tanggal: tanggal_kunjungan,
+      waktu: waktu_kunjungan,
+      pesan,
+    });
+    kirim(res, 201, true, "Kunjungan berhasil diajukan", data);
+  } catch (error) {
+    tanganiError(res, error);
+  }
+}
+
+export async function daftarKunjungan(req, res) {
+  try {
+    const data = await kunjunganService.ambilDaftarKunjungan(req.query.id_pengguna);
+    kirim(res, 200, true, "Daftar kunjungan berhasil diambil", data);
+  } catch (error) {
+    tanganiError(res, error);
+  }
+}
+
+export async function detailKunjungan(req, res) {
+  try {
+    const data = await kunjunganService.ambilKunjunganById(req.params.id);
+    if (!data) {
+      return kirim(res, 404, false, "Kunjungan tidak ditemukan");
+    }
+    kirim(res, 200, true, "Detail kunjungan berhasil diambil", data);
+  } catch (error) {
+    tanganiError(res, error);
+  }
+}
+
+export async function ubahStatusKunjungan(req, res) {
+  const { status } = req.body || {};
+
+  if (!STATUS_VALID.includes(status)) {
+    return kirim(res, 400, false, `Status harus salah satu dari: ${STATUS_VALID.join(", ")}`);
+  }
+
+  try {
+    const data = await kunjunganService.ubahStatusKunjungan(req.params.id, status);
+    if (!data) {
+      return kirim(res, 404, false, "Kunjungan tidak ditemukan");
+    }
+    kirim(res, 200, true, "Status kunjungan berhasil diubah", data);
+  } catch (error) {
+    tanganiError(res, error);
+  }
+}
