@@ -1,193 +1,201 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Home, Mail, Lock, Eye, EyeOff, User } from 'lucide-react'
+import { User, Mail, Lock, Eye, EyeOff, Leaf } from 'lucide-react'
 import { gunakanOtentikasi } from '../services/KonteksOtentikasi'
+import logoImg from '../assets/logo.png'
+import heroImg from '../assets/hero.png'
 import '../styles/Daftar.css'
 
-const Daftar = () => {
-  const [namaLengkap, aturNamaLengkap] = useState('')
-  const [surel, aturSurel] = useState('')
-  const [kataSandi, aturKataSandi] = useState('')
-  const [konfirmasiSandi, aturKonfirmasiSandi] = useState('')
-  const [tampilkanSandi, aturTampilkanSandi] = useState(false)
-  const [pesanGalat, aturPesanGalat] = useState('')
-  const [sedangProses, aturSedangProses] = useState(false)
-
+export default function Daftar() {
   const { fungsiDaftar } = gunakanOtentikasi()
-  const fungsiArah = useNavigate()
+  const arahkan = useNavigate()
 
-  const tanganiKirim = async (kejadian) => {
-    kejadian.preventDefault()
-    aturPesanGalat('')
+  const [nama, setNama] = useState('')
+  const [surel, setSurel] = useState('')
+  const [kataSandi, setKataSandi] = useState('')
+  const [konfirmasiSandi, setKonfirmasiSandi] = useState('')
+  const [role, setRole] = useState('pelanggan')
+  const [tampilkanSandi, setTampilkanSandi] = useState(false)
+  const [sedangMuat, setSedangMuat] = useState(false)
+  const [pesanGalat, setPesanGalat] = useState('')
 
-    if (kataSandi !== konfirmasiSandi) {
-      aturPesanGalat('Kata sandi tidak cocok.')
+  async function kirimForm(e) {
+    e.preventDefault()
+    setPesanGalat('')
+
+    if (!nama || !surel || !kataSandi || !konfirmasiSandi) {
+      setPesanGalat('Semua kolom wajib diisi ya!')
       return
     }
 
-    aturSedangProses(true)
+    if (kataSandi !== konfirmasiSandi) {
+      setPesanGalat('Password dan konfirmasi password gak sama!')
+      return
+    }
 
+    setSedangMuat(true)
     try {
-      await fungsiDaftar(surel, kataSandi, namaLengkap)
-      fungsiArah('/masuk')
-    } catch (kesalahan) {
-      aturPesanGalat('Gagal mendaftar. Surel mungkin sudah terpakai.')
+      await fungsiDaftar(surel, kataSandi, nama)
+      arahkan('/masuk')
+    } catch (err) {
+      setPesanGalat(err.message || 'Gagal daftar. Coba lagi nanti.')
     } finally {
-      aturSedangProses(false)
+      setSedangMuat(false)
     }
   }
 
   return (
     <div className="daftar-halaman">
-      <svg className="daftar-daun-kiri" viewBox="0 0 200 200" fill="currentColor">
-        <path d="M20,100 Q60,20 100,60 Q140,100 100,140 Q60,180 20,100 Z" />
-        <path d="M40,80 Q80,40 120,80 Q80,120 40,80 Z" />
-      </svg>
+      <Leaf className="daftar-daun daftar-daun-kiri" size={220} />
+      <Leaf className="daftar-daun daftar-daun-kanan" size={200} />
 
-      <svg className="daftar-daun-kanan" viewBox="0 0 200 200" fill="currentColor">
-        <path d="M180,20 Q140,60 160,100 Q180,140 140,160 Q100,180 80,140 Q60,100 100,60 Q140,20 180,20 Z" />
-      </svg>
-
-      <nav className="daftar-navigasi">
-        <div className="daftar-nav-logo">
-          <Home size={32} fill="var(--navy)" />
+      <header className="daftar-header">
+        <div className="daftar-header-logo">
+          <img src={logoImg} alt="Logo" className="daftar-logo-img" />
           <span>Rumah Karsa</span>
         </div>
-        <ul className="daftar-nav-menu">
-          <li><a href="/">Beranda</a></li>
-          <li><a href="/properti">Properti</a></li>
-          <li><a href="/tentang">Tentang</a></li>
-          <li><a href="/kontak">Kontak</a></li>
-        </ul>
-        <Link to="/masuk" className="daftar-nav-tombol">
-          <User size={18} />
-          Masuk
-        </Link>
-      </nav>
+      </header>
 
-      <div className="daftar-konten">
+      <main className="daftar-main">
         <div className="daftar-kotak">
-          <div className="daftar-kiri">
+          <section className="daftar-kiri">
             <img
-              src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80"
-              alt="Rumah modern"
+              src={heroImg}
+              alt="Rumah Mewah"
               className="daftar-kiri-gambar"
             />
-            <div className="daftar-kiri-overlay"></div>
+            <div className="daftar-kiri-overlay" />
             <div className="daftar-kiri-isi">
-              <div className="daftar-logo">
-                <Home size={36} fill="white" />
+              <div className="daftar-kiri-brand">
+                <img src={logoImg} alt="Logo" className="daftar-kiri-logo" />
                 <span>Rumah Karsa</span>
               </div>
+
               <div>
+                <p className="daftar-eyebrow">RUMAH KARSA</p>
                 <h1 className="daftar-judul-utama">
-                  Mulai Perjalanan Anda Bersama Kami
+                  Bergabunglah Bersama<br />Kami Hari Ini
                 </h1>
                 <p className="daftar-subjudul">
-                  Bergabunglah untuk menemukan properti terbaik dengan mudah, aman, dan terpercaya.
+                  Ciptakan akun dan mulai perjalanan menemukan properti
+                  impian Anda bersama Rumah Karsa.
                 </p>
               </div>
+
               <div className="daftar-badge">
                 <div className="daftar-badge-item">
-                  <Home size={22} color="#D4956A" />
-                  <span>Properti Terbaik</span>
+                  <span className="daftar-titik daftar-titik-emas" />
+                  Gratis & Mudah
                 </div>
-                <div className="daftar-badge-pemisah"></div>
+                <div className="daftar-badge-pemisah" />
                 <div className="daftar-badge-item">
-                  <Lock size={22} color="#D4956A" />
-                  <span>Data Aman</span>
+                  <span className="daftar-titik daftar-titik-outline" />
+                  Akses Eksklusif
+                </div>
+                <div className="daftar-badge-pemisah" />
+                <div className="daftar-badge-item">
+                  <span className="daftar-titik daftar-titik-coklat" />
+                  Dukungan Penuh
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <div className="daftar-kanan">
-            <svg className="daftar-daun-kanan-kecil" viewBox="0 0 100 100" fill="currentColor">
-              <path d="M10,50 Q30,10 50,30 Q70,50 50,70 Q30,90 10,50 Z" />
-            </svg>
+          <section className="daftar-kanan">
+            <Leaf className="daftar-daun-kanan-kecil" size={70} />
 
-            <div className="daftar-salam">Buat Akun Baru</div>
+            <span className="daftar-salam">Buat Akun Baru</span>
             <h2 className="daftar-judul">Rumah Karsa</h2>
-            <div className="daftar-garis"></div>
+            <div className="daftar-garis" />
             <p className="daftar-deskripsi">
-              Isi data diri Anda untuk mulai mencari properti impian
+              Isi data di bawah ini untuk mulai menjelajahi ribuan properti terbaik.
             </p>
 
-            {pesanGalat && <div className="daftar-galat">{pesanGalat}</div>}
+            <div className="daftar-tab">
+              <button
+                type="button"
+                className={role === 'pelanggan' ? 'daftar-tab-tombol aktif' : 'daftar-tab-tombol'}
+                onClick={() => setRole('pelanggan')}
+              >
+                Pelanggan
+              </button>
+              <button
+                type="button"
+                className={role === 'admin' ? 'daftar-tab-tombol aktif' : 'daftar-tab-tombol'}
+                onClick={() => setRole('admin')}
+              >
+                Admin
+              </button>
+            </div>
 
-            <form onSubmit={tanganiKirim} className="daftar-form">
+            {pesanGalat && <p className="daftar-galat">{pesanGalat}</p>}
+
+            <form onSubmit={kirimForm} className="daftar-form">
               <div className="daftar-input-kotak">
-                <User size={20} className="daftar-ikon-kiri" />
+                <User size={18} className="daftar-ikon-kiri" />
                 <input
                   type="text"
                   placeholder="Nama Lengkap"
-                  value={namaLengkap}
-                  onChange={(e) => aturNamaLengkap(e.target.value)}
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
                   className="daftar-input"
-                  required
                 />
               </div>
 
               <div className="daftar-input-kotak">
-                <Mail size={20} className="daftar-ikon-kiri" />
+                <Mail size={18} className="daftar-ikon-kiri" />
                 <input
                   type="email"
-                  placeholder="Alamat Email"
+                  placeholder="Email Aktif"
                   value={surel}
-                  onChange={(e) => aturSurel(e.target.value)}
+                  onChange={(e) => setSurel(e.target.value)}
                   className="daftar-input"
-                  required
                 />
               </div>
 
               <div className="daftar-input-kotak">
-                <Lock size={20} className="daftar-ikon-kiri" />
+                <Lock size={18} className="daftar-ikon-kiri" />
                 <input
                   type={tampilkanSandi ? 'text' : 'password'}
-                  placeholder="Kata Sandi"
+                  placeholder="Password"
                   value={kataSandi}
-                  onChange={(e) => aturKataSandi(e.target.value)}
+                  onChange={(e) => setKataSandi(e.target.value)}
                   className="daftar-input"
-                  required
                 />
                 <button
                   type="button"
-                  onClick={() => aturTampilkanSandi(!tampilkanSandi)}
                   className="daftar-ikon-kanan"
+                  onClick={() => setTampilkanSandi(!tampilkanSandi)}
                 >
-                  {tampilkanSandi ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {tampilkanSandi ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
 
               <div className="daftar-input-kotak">
-                <Lock size={20} className="daftar-ikon-kiri" />
+                <Lock size={18} className="daftar-ikon-kiri" />
                 <input
                   type={tampilkanSandi ? 'text' : 'password'}
-                  placeholder="Konfirmasi Kata Sandi"
+                  placeholder="Konfirmasi Password"
                   value={konfirmasiSandi}
-                  onChange={(e) => aturKonfirmasiSandi(e.target.value)}
+                  onChange={(e) => setKonfirmasiSandi(e.target.value)}
                   className="daftar-input"
-                  required
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={sedangProses}
-                className="daftar-tombol-utama"
-              >
-                {sedangProses ? 'Mendaftarkan...' : 'Daftar Akun'}
+              <button type="submit" className="daftar-tombol-utama" disabled={sedangMuat}>
+                {sedangMuat ? 'Mendaftarkan...' : 'Daftar Sekarang'}
               </button>
             </form>
 
             <p className="daftar-masuk">
-              Sudah punya akun? <Link to="/masuk">Masuk di sini</Link>
+              Sudah punya akun?{' '}
+              <Link to="/masuk" className="daftar-masuk-link">Masuk di sini</Link>
             </p>
-          </div>
+
+            <Link to="/" className="daftar-beranda">Kembali ke Beranda</Link>
+          </section>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
-
-export default Daftar
