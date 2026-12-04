@@ -9,6 +9,8 @@ import AdminPembayaran from "./pages/admin/AdminPembayaran.jsx";
 import Home from "./pages/home.jsx";
 import Masuk from "./pages/Masuk.jsx";
 import Daftar from "./pages/Daftar.jsx";
+import Pembayaran from "./pages/pembayaran.jsx";
+import VerifikasiPembayaran from "./pages/admin/VerifikasiPembayaran.jsx";
 import "./styles/home.css";
 import "./App.css";
 import "./index.css";
@@ -18,10 +20,13 @@ function App() {
     <PenyediaOtentikasi>
       <BrowserRouter>
         <Routes>
+          {}
           <Route path="/" element={<Home />} />
           <Route path="/masuk" element={<Masuk />} />
           <Route path="/daftar" element={<Daftar />} />
+          <Route path="/pembayaran" element={<Pembayaran />} />
 
+          {}
           <Route
             path="/admin"
             element={
@@ -34,6 +39,7 @@ function App() {
             <Route path="kunjungan" element={<AdminKunjungan />} />
             <Route path="kpr" element={<AdminKpr />} />
             <Route path="pembayaran" element={<AdminPembayaran />} />
+            <Route path="verifikasi" element={<VerifikasiPembayaran />} />
           </Route>
         </Routes>
       </BrowserRouter>
