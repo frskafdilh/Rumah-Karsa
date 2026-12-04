@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { User } from 'lucide-react'
 import logoImg from '../assets/logo.png'
+import { gunakanOtentikasi } from '../services/KonteksOtentikasi.jsx'
 
 const links = [
   { label: 'Beranda', href: '#home' },
@@ -11,20 +14,22 @@ const links = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pengguna, fungsiKeluar } = gunakanOtentikasi()
 
   function closeMenu() {
     setMenuOpen(false)
+  }
+
+  async function handleKeluar() {
+    closeMenu()
+    await fungsiKeluar()
   }
 
   return (
     <header className="site-header">
       <nav className="site-nav">
         <a href="#home" className="site-brand" onClick={closeMenu}>
-          <img
-            src={logoImg}
-            alt="Logo Rumah Karsa"
-            className="brand-logo"
-          />
+          <img src={logoImg} alt="Logo Rumah Karsa" className="brand-logo" />
           <span>Rumah Karsa</span>
         </a>
 
@@ -39,31 +44,35 @@ export default function Navbar() {
           {menuOpen ? '×' : '☰'}
         </button>
 
-        <div
-          id="primary-navigation"
-          className={`site-menu ${menuOpen ? 'is-open' : ''}`}
-        >
+        <div id="primary-navigation" className={`site-menu ${menuOpen ? 'is-open' : ''}`}>
           <ul className="site-links">
             {links.map((link) => (
               <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="nav-link"
-                  onClick={closeMenu}
-                >
+                <a href={link.href} className="nav-link" onClick={closeMenu}>
                   {link.label}
                 </a>
               </li>
             ))}
+            {pengguna?.peran === 'admin' && (
+              <li>
+                <Link to="/admin" className="nav-link" onClick={closeMenu}>
+                  Panel Admin
+                </Link>
+              </li>
+            )}
           </ul>
 
-          <a
-            href="#visit"
-            className="btn-primary visit-button"
-            onClick={closeMenu}
-          >
-            Jadwalkan Kunjungan
-          </a>
+          {pengguna ? (
+            <button type="button" className="btn-primary masuk-button" onClick={handleKeluar}>
+              <User size={16} />
+              Keluar ({pengguna.nama})
+            </button>
+          ) : (
+            <Link to="/masuk" className="btn-primary masuk-button" onClick={closeMenu}>
+              <User size={16} />
+              Masuk
+            </Link>
+          )}
         </div>
       </nav>
     </header>

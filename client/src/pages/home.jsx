@@ -7,7 +7,7 @@ import Calculator from "../components/Calculator";
 import Visit from "../components/Visit";
 import Contact from "../components/Contact";
 import Footer from "../components/Footer";
-import "../styles/public.css";
+import "../styles/home.css";
 
 function Home() {
   return (
