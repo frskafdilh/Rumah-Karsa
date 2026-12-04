@@ -1,7 +1,7 @@
 import Navbar from "../components/Navbar";
 import Hero from "../components/Hero";
 import Keunggulan from "../components/Keunggulan";
-import PropertySection from "../components/PropertySection";
+import PropertySection from "../components/properti/KatalogProperti";
 import About from "../components/About";
 import Calculator from "../components/Calculator";
 import Visit from "../components/Visit";
@@ -16,7 +16,7 @@ function Home() {
       <main>
         <Hero />
         <Keunggulan />
-        <PropertySection />
+        <PropertySection mode="home" />
         <About />
         <Calculator />
         <Visit />

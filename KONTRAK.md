@@ -3,12 +3,15 @@
 > Berkas ini jadi acuan tunggal. Perubahan nama tabel, kolom, status, atau bentuk API WAJIB di-update di sini dulu sebelum dikode, dan diumumkan di grup.
 
 ## 1. Daftar Endpoint API
+
 | Metode | Alamat | Pemilik | Deskripsi | Isi Permintaan | Isi Jawaban |
 | --- | --- | --- | --- | --- | --- |
 | POST | /api/daftar | Friska | Daftar pengguna baru (otomatis peran pelanggan) | `{nama, email, kata_sandi}` | 201 `{success, data:{token, pengguna}}`. Gagal: 400 input salah, 409 email sudah ada |
 | POST | /api/masuk | Friska | Login pengguna | `{email, kata_sandi}` | 200 `{success, data:{token, pengguna}}`. Gagal: 400 kosong, 401 email/sandi salah |
 | POST | /api/keluar | Friska | Keluar (frontend hapus token) | - | 200 `{success, message}` |
-| GET | /api/properti | Bunga | Daftar properti | | |
+| GET | /api/properti | Bunga | Daftar seluruh properti | - | 200 `{success, message, data: [...]}` |
+| GET | /api/properti/:id | Bunga | Detail satu properti berdasarkan ID | Parameter URL: `id` | 200 `{success, message, data: {...}}`. Gagal: 404 properti tidak ditemukan |
+| GET | /api/properti/:id/foto | Bunga | Daftar foto berdasarkan ID properti | Parameter URL: `id` | 200 `{success, message, data: [...]}` |
 | POST | /api/transaksi | Sri | Buat transaksi (tunai penuh, tunai bertahap, atau KPR) | `id_properti`, `jenis_pelunasan`, `skema_pembayaran`, `dp_persen`, `id_bank` (detail di 1.1) | 201 + data transaksi (detail di 1.1) |
 | PATCH | /api/transaksi/:id/status | Sri | Ubah status transaksi sesuai aturan Bagian 5; status properti ikut berubah | `status_baru`, `catatan` (opsional) (detail di 1.2) | 200 + data transaksi terbaru (detail di 1.2) |
 | POST | /api/pembayaran | Mei | Simpan pembayaran | | |
@@ -254,11 +257,30 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 - Belum ada penjaga yang mencegah dua transaksi aktif pada satu properti yang sama.
 
 ## 2. Nilai Status Properti (diisi: Bunga)
+
 - `tersedia`
 - `dipesan`
 - `terjual`
 
+### Catatan API Properti
+
+- `GET /api/properti` mengambil seluruh data properti.
+- `GET /api/properti/:id` mengambil detail properti berdasarkan ID.
+- `GET /api/properti/:id/foto` mengambil daftar foto berdasarkan ID properti.
+- `harga_jual` dan `harga_sewa` dikirim sebagai string karena kolom database bertipe `numeric`. Frontend perlu menggunakan `Number()` sebelum melakukan perhitungan.
+- Data pada endpoint daftar properti dan foto berbentuk array, sedangkan detail properti berbentuk objek.
+- Jika properti tidak memiliki foto, data foto dapat berupa array kosong.
+
+**Hasil Pengujian Postman (4 Desember 2026):**
+
+| Kasus | Status | Hasil |
+| --- | --- | --- |
+| GET `/api/properti` | 200 | Lulus — berhasil mengambil 12 data properti |
+| GET `/api/properti/4` | 200 | Lulus — berhasil mengambil detail The Skyline Premium Residence |
+| GET `/api/properti/4/foto` | 200 | Lulus — berhasil mengambil URL foto dari Supabase Storage |
+
 ## 3. Nilai Status Transaksi (diisi: Sri)
+
 - `menunggu_pembayaran`
 - `menunggu_dp`
 - `dp_dibayar`
@@ -270,6 +292,7 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 - `dibatalkan`
 
 ## 4. Nilai Status Pembayaran (diisi: Mei)
+
 - `tertunda`
 - `menunggu_verifikasi`
 - `berhasil`
@@ -316,6 +339,7 @@ Catatan:
 Perpindahan di luar tabel ini ditolak dengan status 409.
 
 ## 6. Daftar Periksa Serah-Terima
+
 - [ ] Friska: repo, kerangka, rute kosong di main
 - [ ] Mei: skema 12 tabel dan data induk di main
 - [ ] Sri: API transaksi dan perbaruiStatusTransaksi() di main
