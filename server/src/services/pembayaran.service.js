@@ -198,4 +198,15 @@ export const getRiwayatPembayaran = async (id_transaksi) => {
         [id_transaksi]
     );
     return res.rows;
-    };
+};
+
+export const getPembayaranMenungguVerifikasi = async () => {
+    const res = await pool.query(
+        `SELECT p.*, t.kode AS kode_transaksi, t.total_nilai AS total_transaksi
+        FROM pembayaran p
+        JOIN transaksi t ON p.id_transaksi = t.id_transaksi
+        WHERE p.status = 'menunggu_verifikasi'
+        ORDER BY p.dibuat_pada DESC`
+    );
+    return res.rows;
+};

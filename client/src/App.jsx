@@ -20,13 +20,14 @@ function App() {
     <PenyediaOtentikasi>
       <BrowserRouter>
         <Routes>
-          {}
+          {/* Route Publik */}
           <Route path="/" element={<Home />} />
           <Route path="/masuk" element={<Masuk />} />
           <Route path="/daftar" element={<Daftar />} />
           <Route path="/pembayaran" element={<Pembayaran />} />
+          <Route path="/pembayaran/:id_transaksi" element={<Pembayaran />} />
 
-          {}
+          {/* Route Admin */}
           <Route
             path="/admin"
             element={
