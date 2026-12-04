@@ -1,0 +1,14 @@
+.pemesanan {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.pemesanan-harga {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.pemesanan-galat {
+  color: #b91c1c;
+}
