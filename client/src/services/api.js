@@ -1,7 +1,8 @@
+
 const API_BASE_URL = "/api";
 
 export async function apiRequest(endpoint, options = {}) {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("rk_token");
 
   const headers = {
     ...(options.body ? { "Content-Type": "application/json" } : {}),
