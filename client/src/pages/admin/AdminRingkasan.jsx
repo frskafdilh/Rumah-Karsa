@@ -1,21 +1,56 @@
 import { Link } from 'react-router-dom'
-import { CalendarCheck, Landmark, Wallet } from 'lucide-react'
+import {
+  CalendarCheck,
+  Landmark,
+  Wallet,
+  Building2,
+} from 'lucide-react'
 import { gunakanOtentikasi } from '../../services/KonteksOtentikasi.jsx'
 
-const pintasan = [
-  { to: '/admin/kunjungan', ikon: CalendarCheck, judul: 'Kunjungan', ket: 'Kelola jadwal dan status kunjungan.' },
-  { to: '/admin/kpr', ikon: Landmark, judul: 'Status KPR', ket: 'Perbarui keputusan bank atas pengajuan KPR.' },
-  { to: '/admin/pembayaran', ikon: Wallet, judul: 'Verifikasi Pembayaran', ket: 'Periksa bukti transfer dan pembayaran.' },
+const pintasanDasar = [
+  {
+    to: '/admin/kunjungan',
+    ikon: CalendarCheck,
+    judul: 'Kunjungan',
+    ket: 'Kelola jadwal dan status kunjungan.',
+  },
+  {
+    to: '/admin/kpr',
+    ikon: Landmark,
+    judul: 'Status KPR',
+    ket: 'Perbarui keputusan bank atas pengajuan KPR.',
+  },
+  {
+    to: '/admin/pembayaran',
+    ikon: Wallet,
+    judul: 'Verifikasi Pembayaran',
+    ket: 'Periksa bukti transfer dan pembayaran.',
+  },
 ]
+
+const pintasanAdmin = {
+  to: '/admin/properti',
+  ikon: Building2,
+  judul: 'Kelola Properti',
+  ket: 'Tambah, edit, dan kelola informasi properti.',
+}
 
 export default function AdminRingkasan() {
   const { pengguna } = gunakanOtentikasi()
+
+  const pintasan = pengguna?.peran === 'admin'
+    ? [...pintasanDasar, pintasanAdmin]
+    : pintasanDasar
 
   return (
     <>
       <section className="admin-sambutan">
         <h1>Selamat datang, {pengguna?.nama}</h1>
-        <p>Kelola kunjungan, KPR, dan pembayaran Rumah Karsa dari satu tempat.</p>
+        <p>
+          Kelola properti, kunjungan, KPR, dan pembayaran Rumah Karsa
+          dari satu tempat.
+        </p>
+
         <svg
           className="admin-sambutan-daun"
           viewBox="0 0 200 200"
@@ -35,8 +70,14 @@ export default function AdminRingkasan() {
 
       <div className="admin-grid">
         {pintasan.map(({ to, ikon: Ikon, judul, ket }) => (
-          <Link key={to} to={to} className="admin-kartu admin-kartu-link">
-            <div className="admin-kartu-ikon"><Ikon size={22} /></div>
+          <Link
+            key={to}
+            to={to}
+            className="admin-kartu admin-kartu-link"
+          >
+            <div className="admin-kartu-ikon">
+              <Ikon size={22} />
+            </div>
             <strong>{judul}</strong>
             <span>{ket}</span>
           </Link>

@@ -2,16 +2,20 @@ import { useState } from 'react'
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, CalendarCheck, Landmark, Wallet,
-  Menu, X, Home,
+  Menu, X, Home, Building2,
 } from 'lucide-react'
 import { gunakanOtentikasi } from '../services/KonteksOtentikasi.jsx'
 import '../styles/AdminLayout.css'
 
-const menu = [
+const menuDasar = [
   { label: 'Ringkasan', to: '/admin', ikon: LayoutDashboard, end: true },
   { label: 'Kunjungan', to: '/admin/kunjungan', ikon: CalendarCheck },
   { label: 'Status KPR', to: '/admin/kpr', ikon: Landmark },
   { label: 'Verifikasi Pembayaran', to: '/admin/pembayaran', ikon: Wallet },
+]
+
+const menuAdmin = [
+  { label: 'Kelola Properti', to: '/admin/properti', ikon: Building2 },
 ]
 
 function DaunDekor({ className }) {
@@ -39,10 +43,18 @@ export default function AdminLayout() {
   const { pengguna } = gunakanOtentikasi()
   const { pathname } = useLocation()
 
+  const menu = pengguna?.peran === 'admin'
+    ? [...menuDasar, ...menuAdmin]
+    : menuDasar
+
   const aktif = menu.find((m) =>
-    m.end ? pathname === m.to || pathname === `${m.to}/` : pathname.startsWith(m.to)
+    m.end
+      ? pathname === m.to || pathname === `${m.to}/`
+      : pathname.startsWith(m.to)
   )
+
   const inisial = pengguna?.nama?.charAt(0).toUpperCase() || 'A'
+  const labelPeran = pengguna?.peran === 'admin' ? 'Administrator' : 'Agen'
 
   return (
     <div className="admin-shell">
@@ -78,7 +90,12 @@ export default function AdminLayout() {
         </Link>
       </aside>
 
-      {terbuka && <div className="admin-backdrop" onClick={() => setTerbuka(false)} />}
+      {terbuka && (
+        <div
+          className="admin-backdrop"
+          onClick={() => setTerbuka(false)}
+        />
+      )}
 
       <div className="admin-main">
         <DaunDekor className="admin-daun-main" />
@@ -93,13 +110,15 @@ export default function AdminLayout() {
             {terbuka ? <X size={20} /> : <Menu size={20} />}
           </button>
 
-          <h2 className="admin-topbar-judul">{aktif?.label ?? 'Panel Admin'}</h2>
+          <h2 className="admin-topbar-judul">
+            {aktif?.label ?? 'Panel Admin'}
+          </h2>
 
           <div className="admin-user">
             <span className="admin-avatar">{inisial}</span>
             <div className="admin-user-teks">
               <strong>{pengguna?.nama}</strong>
-              <small>Administrator</small>
+              <small>{labelPeran}</small>
             </div>
           </div>
         </header>
