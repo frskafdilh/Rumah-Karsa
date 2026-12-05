@@ -359,3 +359,31 @@ Perpindahan di luar tabel ini ditolak dengan status 409.
   - `wajibMasuk`: 401 jika token hilang atau salah. Mengisi `req.pengguna = { id_pengguna, peran }`.
   - `wajibPeran("admin")`: 403 jika peran tidak cocok. Dipasang setelah `wajibMasuk`.
 - Variabel environment tambahan: `JWT_SECRET`, `JWT_EXPIRES_IN` (opsional, default 1d).
+
+---
+
+## Modul Pembayaran (Meisrik Wahyuni)
+
+### 1. Status Pembayaran
+Berikut adalah daftar status pembayaran yang dikelola dalam modul ini:
+- `tertunda`: Tagihan dibuat, pembayaran belum diterima.
+- `menunggu_verifikasi`: Bukti transfer diunggah dan menunggu pemeriksaan admin.
+- `berhasil`: Penerimaan dana telah diverifikasi admin.
+- `gagal`: Bukti tidak valid atau pembayaran ditolak.
+- `kedaluwarsa`: Tagihan melewati batas waktu tanpa penyelesaian.
+
+### 2. Daftar API Endpoint
+
+#### 2.1. Buat Pembayaran Baru
+- **Method:** `POST`
+- **URL:** `/api/pembayaran`
+- **Autentikasi:** Bearer Token (Pelanggan)
+- **Request Body:**
+  ```json
+  {
+    "id_transaksi": 10,
+    "jenis": "PELUNASAN",
+    "metode": "transfer_bank",
+    "nominal": 250000000,
+    "batas_bayar": "2026-12-31T23:59:59"
+  }
