@@ -1,4 +1,6 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
 
 const emptyForm = {
   nama: "",
@@ -12,6 +14,7 @@ const emptyForm = {
 function getToday() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, "0");
+
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
@@ -19,8 +22,46 @@ function Visit() {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("");
+  const [statusType, setStatusType] = useState("");
+  const [properties, setProperties] = useState([]);
+  const [loadingProperties, setLoadingProperties] = useState(true);
+  const [loadingSubmit, setLoadingSubmit] = useState(false);
 
   const today = getToday();
+
+  // Mengambil daftar properti dari database
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchProperties() {
+      try {
+        setLoadingProperties(true);
+
+        const response = await apiRequest("/properti");
+
+        if (isMounted) {
+          setProperties(response.data || []);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setStatusType("error");
+          setStatus(
+            error.message || "Gagal mengambil daftar properti."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingProperties(false);
+        }
+      }
+    }
+
+    fetchProperties();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   function inputClass(name) {
     return `form-input ${errors[name] ? "has-error" : ""}`;
@@ -29,28 +70,22 @@ function Visit() {
   function handleChange(e) {
     const { name, value } = e.target;
 
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+
     setStatus("");
+    setStatusType("");
   }
 
   function validate() {
     const result = {};
-
-    if (!form.nama.trim()) {
-      result.nama = "Nama wajib diisi.";
-    } else if (form.nama.trim().length < 3) {
-      result.nama = "Nama minimal 3 karakter.";
-    }
-
-    const nomor = form.whatsapp.replace(/[\s-]/g, "");
-
-    if (!nomor) {
-      result.whatsapp = "Nomor WhatsApp wajib diisi.";
-    } else if (!/^(\+62|62|0)8\d{8,11}$/.test(nomor)) {
-      result.whatsapp =
-        "Format nomor tidak sesuai. Contoh: 0812 3456 7890.";
-    }
 
     if (!form.properti) {
       result.properti = "Pilih salah satu properti.";
@@ -69,26 +104,73 @@ function Visit() {
     return result;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+
+    setStatus("");
+    setStatusType("");
 
     const result = validate();
     setErrors(result);
 
     if (Object.keys(result).length > 0) {
-      setStatus("error");
+      setStatusType("error");
+      setStatus(
+        "Periksa kembali kolom yang wajib diisi."
+      );
       return;
     }
 
-    setStatus("success");
-    setForm(emptyForm);
+    // Endpoint kunjungan membutuhkan token login
+    const token = localStorage.getItem("rk_token");
+
+    if (!token) {
+      setStatusType("error");
+      setStatus(
+        "Silakan login terlebih dahulu sebelum mengajukan kunjungan."
+      );
+      return;
+    }
+
+    try {
+      setLoadingSubmit(true);
+
+      const response = await apiRequest("/kunjungan", {
+        method: "POST",
+        body: JSON.stringify({
+          id_properti: Number(form.properti),
+          tanggal_kunjungan: form.tanggal,
+          waktu_kunjungan: form.waktu,
+          pesan: form.pesan.trim(),
+        }),
+      });
+
+      setStatusType("success");
+      setStatus(
+        response.message ||
+          "Permintaan kunjungan berhasil dikirim."
+      );
+
+      setForm(emptyForm);
+      setErrors({});
+    } catch (error) {
+      setStatusType("error");
+      setStatus(
+        error.message ||
+          "Permintaan kunjungan gagal dikirim. Silakan coba kembali."
+      );
+    } finally {
+      setLoadingSubmit(false);
+    }
   }
 
   return (
     <section id="visit" className="visit-section">
       <div className="visit-container">
         <div className="visit-heading">
-          <p className="visit-eyebrow">Jadwalkan Kunjungan</p>
+          <p className="visit-eyebrow">
+            Jadwalkan Kunjungan
+          </p>
 
           <h2 className="visit-title">
             Jadwalkan Kunjungan Property
@@ -96,7 +178,7 @@ function Visit() {
 
           <p className="visit-description">
             Isi formulir berikut untuk menjadwalkan kunjungan ke properti
-            yang Anda minati. Tim kami akan segera menghubungi Anda.
+            yang Anda minati. Tim kami akan segera memproses permintaan Anda.
           </p>
 
           <p className="visit-tagline">
@@ -109,16 +191,16 @@ function Visit() {
           noValidate
           className="visit-form"
         >
-          {status === "success" && (
-            <p role="status" className="form-status form-success">
-              Permintaan kunjungan berhasil dikirim. Tim kami akan segera
-              menghubungi Anda lewat WhatsApp.
-            </p>
-          )}
-
-          {status === "error" && (
-            <p role="alert" className="form-status form-failure">
-              Permintaan belum terkirim. Periksa kembali kolom yang ditandai.
+          {status && (
+            <p
+              role={statusType === "error" ? "alert" : "status"}
+              className={`form-status ${
+                statusType === "success"
+                  ? "form-success"
+                  : "form-failure"
+              }`}
+            >
+              {status}
             </p>
           )}
 
@@ -134,13 +216,8 @@ function Visit() {
               value={form.nama}
               onChange={handleChange}
               placeholder="Contoh: Budi Santoso"
-              aria-invalid={Boolean(errors.nama)}
               className={inputClass("nama")}
             />
-
-            {errors.nama && (
-              <p className="form-error">{errors.nama}</p>
-            )}
           </div>
 
           <div className="form-group">
@@ -155,13 +232,8 @@ function Visit() {
               value={form.whatsapp}
               onChange={handleChange}
               placeholder="Contoh: 0812 3456 7890"
-              aria-invalid={Boolean(errors.whatsapp)}
               className={inputClass("whatsapp")}
             />
-
-            {errors.whatsapp && (
-              <p className="form-error">{errors.whatsapp}</p>
-            )}
           </div>
 
           <div className="form-group">
@@ -176,43 +248,30 @@ function Visit() {
               onChange={handleChange}
               aria-invalid={Boolean(errors.properti)}
               className={inputClass("properti")}
+              disabled={loadingProperties || properties.length === 0}
             >
-              <option value="Medan Residence">Medan Residence</option>
-              <option value="The Horizon Residences">
-                The Horizon Residences
+              <option value="">
+                {loadingProperties
+                  ? "Memuat daftar properti..."
+                  : properties.length === 0
+                    ? "Belum ada properti tersedia"
+                    : "Pilih properti"}
               </option>
-              <option value="The Skyline Loft Residence">
-                The Skyline Loft Residence
-              </option>
-              <option value="The Skyline Premium Residence">
-                The Skyline Premium Residence
-              </option>
-              <option value="Cluster Atria Modern">
-                Cluster Atria Modern
-              </option>
-              <option value="The Prestige Cluster Home">
-                The Prestige Cluster Home
-              </option>
-              <option value="BHG Minimalist Residence">
-                BHG Minimalist Residence
-              </option>
-              <option value="The Paddy View Villa">
-                The Paddy View Villa
-              </option>
-              <option value="The Oak Home">The Oak Home</option>
-              <option value="The Tropical Haven">
-                The Tropical Haven
-              </option>
-              <option value="The Nordic House">
-                The Nordic House
-              </option>
-              <option value="Griya Asri Type 45">
-                Griya Asri Type 45
-              </option>
+
+              {properties.map((property) => (
+                <option
+                  key={property.id_properti}
+                  value={property.id_properti}
+                >
+                  {property.nama}
+                </option>
+              ))}
             </select>
 
             {errors.properti && (
-              <p className="form-error">{errors.properti}</p>
+              <p className="form-error">
+                {errors.properti}
+              </p>
             )}
           </div>
 
@@ -233,7 +292,9 @@ function Visit() {
             />
 
             {errors.tanggal && (
-              <p className="form-error">{errors.tanggal}</p>
+              <p className="form-error">
+                {errors.tanggal}
+              </p>
             )}
           </div>
 
@@ -253,7 +314,9 @@ function Visit() {
             />
 
             {errors.waktu && (
-              <p className="form-error">{errors.waktu}</p>
+              <p className="form-error">
+                {errors.waktu}
+              </p>
             )}
           </div>
 
@@ -273,8 +336,14 @@ function Visit() {
             />
           </div>
 
-          <button type="submit" className="btn-primary form-submit">
-            Kirim Permintaan
+          <button
+            type="submit"
+            className="btn-primary form-submit"
+            disabled={loadingSubmit || loadingProperties}
+          >
+            {loadingSubmit
+              ? "Mengirim Permintaan..."
+              : "Kirim Permintaan"}
           </button>
         </form>
       </div>
