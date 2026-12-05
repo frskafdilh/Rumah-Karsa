@@ -22,6 +22,19 @@ function kirim(res, kode, success, message, data) {
 }
 
 function tanganiError(res, error) {
+  if (error.code === "PROPERTI_TIDAK_TERSEDIA") {
+    return kirim(
+      res,
+      409,
+      false,
+      "Properti sudah tidak tersedia untuk kunjungan"
+    );
+  }
+
+if (error.code === "PROPERTI_TIDAK_DITEMUKAN") {
+return kirim(res, 404, false, "Properti tidak ditemukan");
+}
+
   if (error.code === "23503") {
     return kirim(
       res,

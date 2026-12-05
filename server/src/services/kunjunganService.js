@@ -12,6 +12,8 @@ const KOLOM_DAFTAR = `k.id_kunjungan, k.id_pengguna, k.id_properti,
   k.waktu_kunjungan::text AS waktu_kunjungan,
   k.status, k.pesan, k.dibuat_pada`;
 
+
+
 export async function buatKunjungan({
   idPengguna,
   idProperti,
@@ -19,6 +21,30 @@ export async function buatKunjungan({
   waktu,
   pesan,
 }) {
+  const properti = await pool.query(
+    `SELECT aktif, status_ketersediaan
+     FROM properti
+     WHERE id_properti = $1`,
+    [idProperti]
+  );
+
+  if (properti.rows.length === 0) {
+    const error = new Error("Properti tidak ditemukan");
+    error.code = "PROPERTI_TIDAK_DITEMUKAN";
+    throw error;
+  }
+
+  const dataProperti = properti.rows[0];
+
+  if (
+    !dataProperti.aktif ||
+    dataProperti.status_ketersediaan !== "tersedia"
+  ) {
+    const error = new Error("Properti tidak tersedia");
+    error.code = "PROPERTI_TIDAK_TERSEDIA";
+    throw error;
+  }
+
   const hasil = await pool.query(
     `INSERT INTO kunjungan (
       id_pengguna,
