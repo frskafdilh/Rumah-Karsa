@@ -15,6 +15,7 @@
 | POST | /api/transaksi | Sri | Buat transaksi (tunai penuh, tunai bertahap, atau KPR) | `id_properti`, `jenis_pelunasan`, `skema_pembayaran`, `dp_persen`, `id_bank` (detail di 1.1) | 201 + data transaksi (detail di 1.1) |
 | PATCH | /api/transaksi/:id/status | Sri | Ubah status transaksi sesuai aturan Bagian 5; status properti ikut berubah | `status_baru`, `catatan` (opsional) (detail di 1.2) | 200 + data transaksi terbaru (detail di 1.2) |
 | POST | /api/pembayaran | Mei | Simpan pembayaran | | |
+| GET | /api/bank | Bunga | Daftar bank aktif untuk pilihan pembayaran KPR | - | 200 `{success, message, data: [{id_bank, nama_bank}]}`. Gagal: 500 kesalahan server |
 
 ### 1.1 POST /api/transaksi (Sri)
 
@@ -28,7 +29,7 @@
 
 | Field | Tipe | Wajib | Keterangan |
 | --- | --- | --- | --- |
-| `id_properti` | integer | Ya | Properti harus `dijual = true` dan berstatus `tersedia`. |
+| `id_properti` | integer | Ya | Properti harus `aktif = true`, `dijual = true`, berstatus `tersedia`, dan belum punya transaksi aktif (status selain `dibatalkan`). |
 | `jenis_pelunasan` | string | Ya | `tunai` atau `kpr`. |
 | `skema_pembayaran` | string | Jika tunai | `penuh` atau `bertahap`. Dikosongkan untuk KPR. |
 | `dp_persen` | number | Jika bertahap atau KPR | Angka 1 sampai 99. **Tidak boleh dikirim** untuk tunai penuh. |
@@ -98,10 +99,11 @@ Catatan: kolom bertipe `numeric` (`total_nilai`, `dp_persen`) dikirim sebagai **
 | 400 | KPR tanpa `id_bank` | `id_bank wajib untuk KPR` |
 | 401 | Header Authorization kosong atau bukan Bearer | `Token tidak ada` |
 | 401 | Token salah atau kedaluwarsa | `Token tidak valid atau kedaluwarsa` |
-| 404 | Properti tidak ada | `Properti tidak ditemukan` |
+| 404 | Properti tidak ada, atau `aktif = false` | `Properti tidak ditemukan` |
 | 404 | Bank tidak ada atau tidak aktif | `Bank tidak ditemukan atau tidak aktif` |
 | 409 | Properti `dijual = false` atau harga kosong | `Properti ini tidak dijual` |
 | 409 | Status properti bukan `tersedia` | `Properti tidak tersedia` |
+| 409 | Properti sudah punya transaksi aktif (status selain `dibatalkan`) | `Properti ini sudah memiliki pemesanan aktif` |
 | 500 | Kesalahan server | `Terjadi kesalahan pada server` |
 
 Format response gagal selalu: `{ "success": false, "message": "..." }`.
@@ -109,11 +111,12 @@ Format response gagal selalu: `{ "success": false, "message": "..." }`.
 **Efek database:**
 - `transaksi`: menambah 1 baris.
 - `detail_transaksi`: menambah 1 baris (`komponen` = `HARGA_PROPERTI`, `nominal` = `total_nilai`).
-- Status properti **tidak berubah** saat transaksi dibuat. Properti baru menjadi `dipesan` setelah DP terverifikasi (lihat Bagian 5).
+- Status properti **tidak berubah** saat transaksi dibuat. Properti baru menjadi `dipesan` setelah DP terverifikasi (lihat Bagian 5). Namun pemesanan pertama langsung mengunci properti: selama transaksi itu belum `dibatalkan`, pesanan lain di properti yang sama ditolak 409.
 - Kedua penyimpanan berjalan dalam satu transaksi database: jika salah satu gagal, keduanya dibatalkan.
 
-**Hasil Postman (4 Desember) :**
-**Diuji ulang dengan login asli (4 Desember):** tunai penuh dengan token pelanggan (201, `id_pengguna` diambil dari token) dan request tanpa token (401, `Token tidak ada`). Jalur tunai bertahap dan KPR belum diuji ulang dengan token, tetapi logikanya tidak berubah.
+**Hasil Postman (4 Desember):**
+
+**Diuji ulang dengan login asli (4-5 Desember):** tunai penuh dan tunai bertahap lewat Postman dan halaman pemesanan, KPR lewat halaman pemesanan (201, `id_pengguna` diambil dari token), serta request tanpa token (401, `Token tidak ada`).
 
 | Kasus | Status | Hasil |
 | --- | --- | --- |
@@ -128,6 +131,8 @@ Format response gagal selalu: `{ "success": false, "message": "..." }`.
 | Tunai bertahap tanpa DP | 400 | Lulus |
 | KPR dengan bank tidak ada | 404 | Lulus |
 | KPR tanpa bank | 400 | Lulus |
+| Properti `aktif = false` | 404 | Lulus |
+| Pesanan kedua di properti yang sudah punya transaksi aktif | 409 | Lulus |
 
 ### 1.2 PATCH /api/transaksi/:id/status (Sri)
 
@@ -217,7 +222,7 @@ Format response gagal selalu: `{ "success": false, "message": "..." }`.
 | --- | --- |
 | `dp_dibayar` | `dipesan` |
 | `lunas` | `terjual` |
-| `dibatalkan` | `tersedia` |
+| `dibatalkan` | `tersedia`, hanya jika tidak ada transaksi lain di properti itu yang statusnya bukan `dibatalkan` (lihat Bagian 5.1) |
 
 - Semua perubahan berjalan dalam satu transaksi database: jika satu gagal, semuanya dibatalkan.
 
@@ -249,12 +254,17 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 | Token pelanggan mengubah status | 403 | Lulus |
 | Token admin: `menunggu_pembayaran` ke `lunas` | 200 | Lulus |
 | Tanpa token | 401 | Lulus |
+| `dibatalkan` dari status non-akhir (`menunggu_dp`, `dp_dibayar`, `menunggu_pembayaran`) | 200 | Lulus |
+| `dibatalkan` saat transaksi lain masih berjalan: properti tetap `dipesan` | 200 | Lulus |
+| `dibatalkan` tanpa transaksi lain: properti kembali `tersedia` | 200 | Lulus |
+| `status_baru` kosong | 400 | Lulus |
 
-**Belum diuji:** `kpr_ditolak`, `dibatalkan` dari status non-akhir, `:id` bukan angka, `status_baru` kosong, token salah/kedaluwarsa, dan peran `agen`.
+**Belum diuji:** `kpr_ditolak`, `:id` bukan angka, token salah/kedaluwarsa pada endpoint ini, dan peran `agen`.
 
-**Perlu disepakati tim:**
-- Saat `dibatalkan`, properti saat ini langsung kembali `tersedia`. Dokumen rancangan menyebut properti baru dikembalikan setelah kewajiban terkait selesai (misalnya pengembalian DP).
-- Belum ada penjaga yang mencegah dua transaksi aktif pada satu properti yang sama.
+**Aturan yang sudah disepakati:**
+- Saat `dibatalkan`, properti kembali `tersedia` hanya jika tidak ada transaksi lain di properti itu yang statusnya bukan `dibatalkan` (aturan lengkap di Bagian 5.1).
+- Properti dengan `aktif = false` tidak boleh dipesan (404).
+- Satu properti hanya boleh punya satu transaksi aktif, yaitu status selain `dibatalkan` (409).
 
 ## 2. Nilai Status Properti (diisi: Bunga)
 
@@ -270,6 +280,13 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 - `harga_jual` dan `harga_sewa` dikirim sebagai string karena kolom database bertipe `numeric`. Frontend perlu menggunakan `Number()` sebelum melakukan perhitungan.
 - Data pada endpoint daftar properti dan foto berbentuk array, sedangkan detail properti berbentuk objek.
 - Jika properti tidak memiliki foto, data foto dapat berupa array kosong.
+
+### Catatan API Bank
+
+- `GET /api/bank` hanya mengambil bank dengan `status_aktif = true`.
+- Endpoint tidak memerlukan autentikasi karena hanya membaca data.
+- Data diurutkan berdasarkan `nama_bank`.
+- Respons berupa array objek yang berisi `id_bank` dan `nama_bank`.
 
 **Hasil Pengujian Postman (4 Desember 2026):**
 
@@ -320,7 +337,8 @@ Perpindahan status dilakukan lewat `perbaruiStatusTransaksi()` (atau `PATCH /api
 Catatan:
 - `kpr_disetujui` **belum** berarti `lunas`. Transaksi baru `lunas` setelah dana pencairan benar-benar diterima penjual.
 - Hanya pembayaran berstatus `berhasil` (Bagian 4) yang boleh memicu perpindahan ke `dp_dibayar` atau `lunas`.
-- Saat `dibatalkan`, properti saat ini langsung kembali `tersedia`. Dokumen rancangan menyebut properti baru dikembalikan setelah kewajiban terkait selesai. Hal ini masih perlu disepakati tim.
+- Saat `dibatalkan`, properti kembali `tersedia` **hanya jika** tidak ada transaksi lain di properti itu yang statusnya bukan `dibatalkan`. Jika masih ada, status properti tidak berubah. Transaksi `lunas` ikut dihitung sebagai penahan, karena properti yang `terjual` tidak boleh dibuka kembali. Disepakati tim (Mei).
+- `kpr_ditolak` tidak mengubah status properti: properti tetap `dipesan` sampai admin membatalkan transaksi secara manual. Disepakati tim (Mei).
 
 ### 5.2 Peta perpindahan yang diizinkan
 
@@ -342,7 +360,7 @@ Perpindahan di luar tabel ini ditolak dengan status 409.
 
 - [ ] Friska: repo, kerangka, rute kosong di main
 - [ ] Mei: skema 12 tabel dan data induk di main
-- [ ] Sri: API transaksi dan perbaruiStatusTransaksi() di main
+- [x] Sri: API transaksi dan perbaruiStatusTransaksi() di main
 - [ ] Friska: middleware peran di main
 - [ ] Bunga: API dan halaman properti di main
 - [ ] Tiar: API dan formulir kunjungan di main
@@ -359,3 +377,31 @@ Perpindahan di luar tabel ini ditolak dengan status 409.
   - `wajibMasuk`: 401 jika token hilang atau salah. Mengisi `req.pengguna = { id_pengguna, peran }`.
   - `wajibPeran("admin")`: 403 jika peran tidak cocok. Dipasang setelah `wajibMasuk`.
 - Variabel environment tambahan: `JWT_SECRET`, `JWT_EXPIRES_IN` (opsional, default 1d).
+
+---
+
+## Modul Pembayaran (Meisrik Wahyuni)
+
+### 1. Status Pembayaran
+Berikut adalah daftar status pembayaran yang dikelola dalam modul ini:
+- `tertunda`: Tagihan dibuat, pembayaran belum diterima.
+- `menunggu_verifikasi`: Bukti transfer diunggah dan menunggu pemeriksaan admin.
+- `berhasil`: Penerimaan dana telah diverifikasi admin.
+- `gagal`: Bukti tidak valid atau pembayaran ditolak.
+- `kedaluwarsa`: Tagihan melewati batas waktu tanpa penyelesaian.
+
+### 2. Daftar API Endpoint
+
+#### 2.1. Buat Pembayaran Baru
+- **Method:** `POST`
+- **URL:** `/api/pembayaran`
+- **Autentikasi:** Bearer Token (Pelanggan)
+- **Request Body:**
+  ```json
+  {
+    "id_transaksi": 10,
+    "jenis": "PELUNASAN",
+    "metode": "transfer_bank",
+    "nominal": 250000000,
+    "batas_bayar": "2026-12-31T23:59:59"
+  }

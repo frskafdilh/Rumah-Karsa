@@ -1,0 +1,474 @@
+.admin-properti {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--adm-navy, #0f2e44);
+}
+
+.admin-properti-header,
+.properti-daftar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.properti-tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.properti-tombol:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.properti-tombol.utama {
+  color: white;
+  background: var(--adm-navy, #0f2e44);
+}
+
+.properti-tombol.utama:hover:not(:disabled) {
+  background: var(--adm-navy-gelap, #0a2133);
+}
+
+.properti-tombol.sekunder {
+  color: var(--adm-navy, #0f2e44);
+  background: white;
+  border-color: var(--adm-garis, #e6dfd1);
+}
+
+.properti-tombol.sekunder:hover:not(:disabled) {
+  background: var(--adm-krem, #f7f4ec);
+}
+
+.properti-pesan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.properti-pesan.success {
+  color: #315b37;
+  background: #eaf3e7;
+}
+
+.properti-pesan.error {
+  color: #963d35;
+  background: #faeae7;
+}
+
+.properti-pesan button,
+.properti-modal-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.properti-ringkasan {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px);
+}
+
+.properti-ringkasan .admin-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.properti-ringkasan .admin-kartu span {
+  color: #71808a;
+  font-size: 13px;
+}
+
+.properti-ringkasan .admin-kartu strong {
+  font-size: 28px;
+  color: var(--adm-navy, #0f2e44);
+}
+
+.properti-daftar {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--adm-garis, #e6dfd1);
+  border-radius: 12px;
+  background: white;
+}
+
+.properti-daftar-header {
+  margin-bottom: 22px;
+}
+
+.properti-daftar-header h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.properti-daftar-header p {
+  margin: 0;
+  color: #78858d;
+  font-size: 13px;
+}
+
+.properti-pencarian {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 280px);
+  padding: 10px 12px;
+  border: 1px solid var(--adm-garis, #e6dfd1);
+  border-radius: 8px;
+  color: #829099;
+}
+
+.properti-pencarian input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  color: var(--adm-navy, #0f2e44);
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+}
+
+.properti-tabel-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.properti-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.properti-tabel th {
+  padding: 13px 14px;
+  color: #77858d;
+  background: #faf9f6;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.properti-tabel td {
+  padding: 14px;
+  border-bottom: 1px solid #eeeae2;
+  font-size: 13px;
+}
+
+.properti-identitas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 190px;
+}
+
+.properti-identitas img,
+.properti-foto-kosong {
+  width: 58px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.properti-foto-kosong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9aa49a;
+  background: #f1f1ec;
+}
+
+.properti-identitas div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.properti-identitas strong {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.properti-identitas span,
+.properti-provinsi {
+  color: #87939a;
+  font-size: 11px;
+}
+
+.properti-provinsi {
+  display: block;
+  margin-top: 5px;
+}
+
+.properti-status {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 20px;
+  color: #426b3e;
+  background: #eaf3e7;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.properti-status.dipesan {
+  color: #8a642b;
+  background: #f8efd9;
+}
+
+.properti-status.terjual {
+  color: #8c4740;
+  background: #f8e7e4;
+}
+
+.properti-aksi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.properti-aksi button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.properti-aksi-edit {
+  color: #496d8a;
+  background: #edf3f7;
+}
+
+.properti-aksi-edit:hover {
+  background: #dce9f1;
+}
+
+.properti-aksi-hapus {
+  color: #a34c43;
+  background: #faeeeb;
+}
+
+.properti-aksi-hapus:hover {
+  background: #f4ded9;
+}
+
+.properti-kosong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 180px;
+  color: #89949a;
+  font-size: 14px;
+}
+
+.properti-memuat {
+  animation: properti-putar 1s linear infinite;
+}
+
+@keyframes properti-putar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.properti-modal-latar {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 29, 43, 0.58);
+}
+
+.properti-modal {
+  width: min(100%, 760px);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.properti-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--adm-garis, #e6dfd1);
+  background: white;
+}
+
+.properti-modal-header h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+
+.properti-modal-header p {
+  margin: 0;
+  color: #78858d;
+  font-size: 13px;
+}
+
+.properti-modal form {
+  padding: 24px;
+}
+
+.properti-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.properti-form-grid > label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--adm-navy, #0f2e44);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.properti-form-grid input:not([type="checkbox"]),
+.properti-form-grid select,
+.properti-form-grid textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #dddcd5;
+  border-radius: 7px;
+  outline: none;
+  color: #263d4b;
+  background: white;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.properti-form-grid input:focus,
+.properti-form-grid select:focus,
+.properti-form-grid textarea:focus {
+  border-color: var(--adm-hijau-tua, #5f7d52);
+}
+
+.properti-form-grid textarea {
+  resize: vertical;
+}
+
+.properti-form-lebar {
+  grid-column: 1 / -1;
+}
+
+.properti-bantuan {
+  color: #87939a;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.properti-pilihan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.properti-pilihan label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #435763;
+  font-size: 13px;
+}
+
+.properti-pilihan input {
+  accent-color: var(--adm-hijau-tua, #5f7d52);
+}
+
+.properti-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--adm-garis, #e6dfd1);
+}
+
+@media (max-width: 800px) {
+  .admin-properti-header,
+  .properti-daftar-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .properti-pencarian {
+    width: 100%;
+  }
+
+  .properti-daftar {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-properti-header .properti-tombol {
+    width: 100%;
+  }
+
+  .properti-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .properti-form-lebar {
+    grid-column: auto;
+  }
+
+  .properti-modal-latar {
+    padding: 10px;
+  }
+
+  .properti-modal-header,
+  .properti-modal form {
+    padding: 17px;
+  }
+
+  .properti-modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .properti-modal-footer button {
+    width: 100%;
+  }
+}

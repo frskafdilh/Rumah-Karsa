@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Mail, Lock, Eye, EyeOff, Leaf } from 'lucide-react'
 import { gunakanOtentikasi } from '../services/KonteksOtentikasi'
 import logoImg from '../assets/logo.png'
@@ -9,6 +9,13 @@ import '../styles/Masuk.css'
 export default function Masuk() {
   const { fungsiMasuk } = gunakanOtentikasi()
   const arahkan = useNavigate()
+  const lokasi = useLocation()
+
+  const dariState = lokasi.state?.dari
+  const halamanAsal =
+    typeof dariState === 'string' && dariState.startsWith('/') && !dariState.startsWith('//')
+      ? dariState
+      : null
 
   const [surel, setSurel] = useState('')
   const [kataSandi, setKataSandi] = useState('')
@@ -16,6 +23,12 @@ export default function Masuk() {
   const [tampilkanSandi, setTampilkanSandi] = useState(false)
   const [sedangMuat, setSedangMuat] = useState(false)
   const [pesanGalat, setPesanGalat] = useState('')
+
+  function tentukanTujuan(peranPengguna) {
+    if (halamanAsal) return halamanAsal
+    if (peranPengguna === 'admin' || peranPengguna === 'agen') return '/admin'
+    return '/'
+  }
 
   async function kirimForm(e) {
     e.preventDefault()
@@ -28,8 +41,10 @@ export default function Masuk() {
 
     setSedangMuat(true)
     try {
-      await fungsiMasuk(surel, kataSandi)
-      arahkan(role === 'admin' ? '/admin' : '/')
+      const hasil = await fungsiMasuk(surel, kataSandi)
+      const peranAsli = hasil?.peran ?? hasil?.pengguna?.peran
+      const peranAkhir = peranAsli ?? (role === 'admin' ? 'admin' : 'pelanggan')
+      arahkan(tentukanTujuan(peranAkhir), { replace: true })
     } catch (err) {
       setPesanGalat(err.message || 'Gagal masuk. Cek email/password kau.')
     } finally {
