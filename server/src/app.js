@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import pool from "./config/database.js";
@@ -7,6 +6,7 @@ import autentikasiRoutes from "./routes/autentikasi.js";
 import transaksiRoutes from "./routes/transaksi.routes.js";
 import pembayaranRoutes from "./routes/pembayaran.routes.js";
 import kunjunganRoutes from "./routes/kunjunganRoutes.js";
+import propertiRoutes from "./routes/propertiRoutes.js";
 
 const app = express();
 
@@ -38,5 +38,6 @@ app.use("/api", autentikasiRoutes);
 app.use("/api/transaksi", transaksiRoutes);
 app.use("/api/pembayaran", pembayaranRoutes);
 app.use("/api/kunjungan", kunjunganRoutes);
+app.use("/api/properti", propertiRoutes);
 
 export default app;
