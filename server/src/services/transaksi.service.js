@@ -1,11 +1,9 @@
 import pool from "../config/database.js";
 
-// Error yang membawa kode status HTTP
 function galat(status, pesan) {
   return Object.assign(new Error(pesan), { status });
 }
 
-// Peta perpindahan status yang diizinkan
 const TRANSISI = {
   menunggu_pembayaran: ["lunas", "dibatalkan"],
   menunggu_dp: ["dp_dibayar", "dibatalkan"],
@@ -18,14 +16,12 @@ const TRANSISI = {
   dibatalkan: [],
 };
 
-// Status properti yang ikut berubah saat transaksi mencapai status tertentu
 const STATUS_PROPERTI = {
   dp_dibayar: "dipesan",
   lunas: "terjual",
   dibatalkan: "tersedia",
 };
 
-// Penerjemah: status transaksi -> nilai kolom status_kpr
 const STATUS_KPR = {
   menunggu_kpr: "diajukan",
   kpr_disetujui: "disetujui",
@@ -39,7 +35,6 @@ export async function buatTransaksi(idPengguna, body) {
       ? null
       : Number(body.dp_persen);
 
-  // ---------- 1. Validasi input ----------
   if (!id_properti) throw galat(400, "id_properti wajib diisi");
   if (!["tunai", "kpr"].includes(jenis_pelunasan)) {
     throw galat(400, "jenis_pelunasan harus 'tunai' atau 'kpr'");
@@ -60,20 +55,19 @@ export async function buatTransaksi(idPengguna, body) {
   }
   if (kpr && !id_bank) throw galat(400, "id_bank wajib untuk KPR");
 
-  // ---------- 2. Satu transaksi database ----------
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
 
-    // Harga diambil dari DATABASE, bukan dari frontend.
-    // FOR UPDATE mengunci baris agar properti tidak dipesan dua orang bersamaan.
     const resProperti = await client.query(
-      `SELECT id_properti, harga_jual, dijual, status_ketersediaan
+      `SELECT id_properti, harga_jual, dijual, status_ketersediaan, aktif
        FROM properti WHERE id_properti = $1 FOR UPDATE`,
       [id_properti]
     );
     const properti = resProperti.rows[0];
-    if (!properti) throw galat(404, "Properti tidak ditemukan");
+    if (!properti || properti.aktif === false) {
+      throw galat(404, "Properti tidak ditemukan");
+    }
     if (!properti.dijual || properti.harga_jual === null) {
       throw galat(409, "Properti ini tidak dijual");
     }
@@ -131,7 +125,7 @@ export async function buatTransaksi(idPengguna, body) {
 }
 
 export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas, catatan = null) {
-  // 1. Pastikan status baru dikenal
+
   if (!Object.hasOwn(TRANSISI, statusBaru)) {
     throw galat(400, "Status baru tidak dikenal");
   }
@@ -140,7 +134,6 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
   try {
     await client.query("BEGIN");
 
-    // 2. Ambil transaksi (dikunci agar tidak diubah dua orang bersamaan)
     const resTrx = await client.query(
       "SELECT * FROM transaksi WHERE id_transaksi = $1 FOR UPDATE",
       [idTransaksi]
@@ -148,12 +141,10 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
     const trx = resTrx.rows[0];
     if (!trx) throw galat(404, "Transaksi tidak ditemukan");
 
-    // 3. Cek apakah perpindahan status diizinkan
     if (!TRANSISI[trx.status].includes(statusBaru)) {
       throw galat(409, `Status tidak boleh pindah dari ${trx.status} ke ${statusBaru}`);
     }
 
-    // 4. Cek kecocokan jalur transaksi
     if (statusBaru === "menunggu_pelunasan" && trx.skema_pembayaran !== "bertahap") {
       throw galat(409, "Status ini hanya untuk tunai bertahap");
     }
@@ -161,12 +152,11 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
       throw galat(409, "Status ini hanya untuk transaksi KPR");
     }
 
-    // 5. Ubah status transaksi
     let transaksiBaru;
     const statusKpr = STATUS_KPR[statusBaru];
 
     if (statusKpr) {
-      // Perpindahan terkait KPR: isi juga kolom status_kpr, tanggal, dan petugas
+
       const kolomTanggal =
         statusBaru === "menunggu_kpr" ? "tanggal_pengajuan_kpr" : "tanggal_keputusan_kpr";
 
@@ -187,8 +177,18 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
       transaksiBaru = res.rows[0];
     }
 
-    // 6. Ubah status properti bila perlu
-    const statusProperti = STATUS_PROPERTI[statusBaru];
+    let statusProperti = STATUS_PROPERTI[statusBaru];
+
+    if (statusBaru === "dibatalkan") {
+      const resLain = await client.query(
+        `SELECT 1 FROM transaksi
+         WHERE id_properti = $1 AND id_transaksi <> $2 AND status <> 'dibatalkan'
+         LIMIT 1`,
+        [trx.id_properti, idTransaksi]
+      );
+      if (resLain.rows.length > 0) statusProperti = null;
+    }
+
     if (statusProperti) {
       await client.query(
         "UPDATE properti SET status_ketersediaan = $1 WHERE id_properti = $2",
