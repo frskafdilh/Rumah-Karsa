@@ -56,6 +56,7 @@ CREATE TABLE properti (
     fasilitas TEXT,
     status_ketersediaan VARCHAR(20) NOT NULL DEFAULT 'tersedia' 
         CHECK (status_ketersediaan IN ('tersedia', 'dipesan', 'terjual')),
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
         FOREIGN KEY (id_tipe_properti) REFERENCES tipe_properti(id_tipe_properti),
         FOREIGN KEY (id_lokasi) REFERENCES lokasi(id_lokasi),
         FOREIGN KEY (id_agen) REFERENCES agen(id_agen)
