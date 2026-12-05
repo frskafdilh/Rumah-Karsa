@@ -13,9 +13,12 @@ export async function panggilApi(alamat, { metode = "GET", badan, token } = {}) 
     throw new Error("Tidak bisa terhubung ke server");
   }
 
-  const hasil = await respons.json().catch(() => null);
+const hasil = await respons.json().catch(() => null);
   if (!respons.ok || !hasil?.success) {
-    const galat = new Error(hasil?.message || "Terjadi kesalahan");
+    const pesanCadangan = hasil
+      ? "Terjadi kesalahan"
+      : "Server tidak dapat dihubungi. Coba lagi beberapa saat.";
+    const galat = new Error(hasil?.message || pesanCadangan);
     galat.status = respons.status;
     throw galat;
   }
