@@ -102,8 +102,8 @@
 }
 
 .properti-ringkasan .admin-kartu strong {
-  font-size: 28px;
   color: var(--adm-navy, #0f2e44);
+  font-size: 28px;
 }
 
 .properti-daftar {
@@ -146,9 +146,9 @@
   border: none;
   outline: none;
   color: var(--adm-navy, #0f2e44);
+  background: transparent;
   font: inherit;
   font-size: 13px;
-  background: transparent;
 }
 
 .properti-tabel-wrapper {
@@ -354,7 +354,8 @@
   gap: 18px;
 }
 
-.properti-form-grid > label {
+.properti-form-grid > label,
+.properti-form-grid > .properti-form-lebar {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -417,6 +418,89 @@
   accent-color: var(--adm-hijau-tua, #5f7d52);
 }
 
+.properti-upload-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--adm-garis, #e6dfd1);
+  border-radius: 9px;
+  background: #faf9f6;
+}
+
+.properti-upload-preview img {
+  width: 110px;
+  height: 85px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.properti-upload-preview span {
+  color: #71808a;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.properti-upload-preview button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #f0d9d5;
+  border-radius: 7px;
+  color: #a34c43;
+  background: white;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.properti-upload-preview button:hover {
+  background: #faeeeb;
+}
+
+.properti-upload-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 150px;
+  padding: 22px;
+  border: 1.5px dashed #c9d2c3;
+  border-radius: 10px;
+  color: var(--adm-navy, #0f2e44);
+  background: #fafbf8;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.properti-upload-area:hover,
+.properti-upload-area.sedang-drag {
+  border-color: var(--adm-hijau-tua, #5f7d52);
+  background: #f0f5ed;
+}
+
+.properti-upload-area svg {
+  color: var(--adm-hijau-tua, #5f7d52);
+}
+
+.properti-upload-area span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.properti-upload-area small {
+  color: #87939a;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.properti-upload-area input[type="file"] {
+  display: none;
+}
+
 .properti-modal-footer {
   display: flex;
   justify-content: flex-end;
@@ -470,5 +554,10 @@
 
   .properti-modal-footer button {
     width: 100%;
+  }
+
+  .properti-upload-preview {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 }
