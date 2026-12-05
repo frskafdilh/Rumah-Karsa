@@ -59,11 +59,11 @@ function App() {
             }
           />
 
-          {/* Route Admin */}
+          {/* Route Admin (admin dan agen) */}
           <Route
             path="/admin"
             element={
-              <RuteTerlindungi peran={["admin"]}>
+              <RuteTerlindungi peran={["admin", "agen"]}>
                 <AdminLayout />
               </RuteTerlindungi>
             }
