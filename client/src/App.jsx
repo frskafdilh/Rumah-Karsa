@@ -7,6 +7,7 @@ import AdminRingkasan from "./pages/admin/AdminRingkasan.jsx";
 import AdminKunjungan from "./pages/admin/AdminKunjungan.jsx";
 import AdminKpr from "./pages/admin/AdminKpr.jsx";
 import VerifikasiPembayaran from "./pages/admin/VerifikasiPembayaran.jsx";
+import AdminProperti from "./pages/admin/AdminProperti.jsx";
 import Home from "./pages/home.jsx";
 import Masuk from "./pages/Masuk.jsx";
 import Daftar from "./pages/Daftar.jsx";
@@ -49,7 +50,7 @@ function App() {
           <Route path="/pembayaran" element={<Pembayaran />} />
           <Route path="/pembayaran/:id_transaksi" element={<Pembayaran />} />
 
-          {/* Route Pelanggan (wajib masuk, semua peran) */}
+          {/* Route Pelanggan */}
           <Route
             path="/pemesanan/:id_properti"
             element={
@@ -59,7 +60,7 @@ function App() {
             }
           />
 
-          {/* Route Admin (admin dan agen) */}
+          {/* Route Admin dan Agen */}
           <Route
             path="/admin"
             element={
@@ -73,6 +74,16 @@ function App() {
             <Route path="kpr" element={<AdminKpr />} />
             <Route path="pembayaran" element={<VerifikasiPembayaran />} />
             <Route path="verifikasi" element={<Navigate to="/admin/pembayaran" replace />} />
+
+            {/* Kelola Properti khusus admin */}
+            <Route
+              path="properti"
+              element={
+                <RuteTerlindungi peran={["admin"]}>
+                  <AdminProperti />
+                </RuteTerlindungi>
+              }
+            />
           </Route>
         </Routes>
       </BrowserRouter>
