@@ -1,18 +1,19 @@
 import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { PenyediaOtentikasi } from "./services/KonteksOtentikasi.jsx";
 import RuteTerlindungi from "./components/RuteTerlindungi.jsx";
 import AdminLayout from "./components/AdminLayout.jsx";
 import AdminRingkasan from "./pages/admin/AdminRingkasan.jsx";
 import AdminKunjungan from "./pages/admin/AdminKunjungan.jsx";
 import AdminKpr from "./pages/admin/AdminKpr.jsx";
-import AdminPembayaran from "./pages/admin/AdminPembayaran.jsx";
 import VerifikasiPembayaran from "./pages/admin/VerifikasiPembayaran.jsx";
+import AdminProperti from "./pages/admin/AdminProperti.jsx";
 import Home from "./pages/home.jsx";
 import Masuk from "./pages/Masuk.jsx";
 import Daftar from "./pages/Daftar.jsx";
 import Properti from "./pages/Properti.jsx";
 import Pembayaran from "./pages/pembayaran.jsx";
+import Pemesanan from "./pages/Pemesanan.jsx";
 import "./styles/home.css";
 import "./App.css";
 import "./index.css";
@@ -49,11 +50,21 @@ function App() {
           <Route path="/pembayaran" element={<Pembayaran />} />
           <Route path="/pembayaran/:id_transaksi" element={<Pembayaran />} />
 
-          {/* Route Admin */}
+          {/* Route Pelanggan */}
+          <Route
+            path="/pemesanan/:id_properti"
+            element={
+              <RuteTerlindungi>
+                <Pemesanan />
+              </RuteTerlindungi>
+            }
+          />
+
+          {/* Route Admin dan Agen */}
           <Route
             path="/admin"
             element={
-              <RuteTerlindungi peran={["admin"]}>
+              <RuteTerlindungi peran={["admin", "agen"]}>
                 <AdminLayout />
               </RuteTerlindungi>
             }
@@ -61,8 +72,18 @@ function App() {
             <Route index element={<AdminRingkasan />} />
             <Route path="kunjungan" element={<AdminKunjungan />} />
             <Route path="kpr" element={<AdminKpr />} />
-            <Route path="pembayaran" element={<AdminPembayaran />} />
-            <Route path="verifikasi" element={<VerifikasiPembayaran />} />
+            <Route path="pembayaran" element={<VerifikasiPembayaran />} />
+            <Route path="verifikasi" element={<Navigate to="/admin/pembayaran" replace />} />
+
+            {/* Kelola Properti khusus admin */}
+            <Route
+              path="properti"
+              element={
+                <RuteTerlindungi peran={["admin"]}>
+                  <AdminProperti />
+                </RuteTerlindungi>
+              }
+            />
           </Route>
         </Routes>
       </BrowserRouter>

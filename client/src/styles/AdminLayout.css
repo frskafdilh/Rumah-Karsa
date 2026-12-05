@@ -188,3 +188,53 @@
   .admin-toggle { display: block; }
   .admin-user-teks { display: none; }
 }
+
+.modal-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 30, 50, 0.7);
+}
+
+.modal-preview-content {
+  position: relative;
+  max-width: min(90vw, 720px);
+  max-height: 90vh;
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  overflow: auto;
+}
+
+.modal-preview-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: #f1ede6;
+  color: #0e2a42;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-preview-close:hover {
+  background: #e3dccf;
+}
+
+.modal-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: 24px auto 0;
+  border-radius: 8px;
+  object-fit: contain;
+}
