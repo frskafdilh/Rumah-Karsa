@@ -6,6 +6,7 @@ import transaksiRoutes from "./routes/transaksi.routes.js";
 import propertiRoutes from "./routes/propertiRoutes.js";
 import pembayaranRoutes from './routes/pembayaran.routes.js';
 import referensiRoutes from "./routes/referensiRoutes.js";
+import bankRoutes from "./routes/bank.routes.js";
 
 const app = express();
 
@@ -38,5 +39,6 @@ app.use("/api/transaksi", transaksiRoutes);
 app.use("/api/properti", propertiRoutes);
 app.use('/api/pembayaran', pembayaranRoutes);
 app.use("/api", referensiRoutes);
+app.use("/api/bank", bankRoutes);
 
 export default app;

@@ -15,6 +15,7 @@
 | POST | /api/transaksi | Sri | Buat transaksi (tunai penuh, tunai bertahap, atau KPR) | `id_properti`, `jenis_pelunasan`, `skema_pembayaran`, `dp_persen`, `id_bank` (detail di 1.1) | 201 + data transaksi (detail di 1.1) |
 | PATCH | /api/transaksi/:id/status | Sri | Ubah status transaksi sesuai aturan Bagian 5; status properti ikut berubah | `status_baru`, `catatan` (opsional) (detail di 1.2) | 200 + data transaksi terbaru (detail di 1.2) |
 | POST | /api/pembayaran | Mei | Simpan pembayaran | | |
+| GET | /api/bank | Bunga | Daftar bank aktif untuk pilihan pembayaran KPR | - | 200 `{success, message, data: [{id_bank, nama_bank}]}`. Gagal: 500 kesalahan server |
 
 ### 1.1 POST /api/transaksi (Sri)
 
@@ -270,6 +271,13 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 - `harga_jual` dan `harga_sewa` dikirim sebagai string karena kolom database bertipe `numeric`. Frontend perlu menggunakan `Number()` sebelum melakukan perhitungan.
 - Data pada endpoint daftar properti dan foto berbentuk array, sedangkan detail properti berbentuk objek.
 - Jika properti tidak memiliki foto, data foto dapat berupa array kosong.
+
+### Catatan API Bank
+
+- `GET /api/bank` hanya mengambil bank dengan `status_aktif = true`.
+- Endpoint tidak memerlukan autentikasi karena hanya membaca data.
+- Data diurutkan berdasarkan `nama_bank`.
+- Respons berupa array objek yang berisi `id_bank` dan `nama_bank`.
 
 **Hasil Pengujian Postman (4 Desember 2026):**
 
