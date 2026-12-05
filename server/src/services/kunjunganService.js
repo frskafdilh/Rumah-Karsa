@@ -1,10 +1,16 @@
-
 import pool from "../config/database.js";
 
 const KOLOM = `id_kunjungan, id_pengguna, id_properti,
   tanggal_kunjungan::text AS tanggal_kunjungan,
   waktu_kunjungan::text AS waktu_kunjungan,
   status, pesan, dibuat_pada`;
+
+const KOLOM_DAFTAR = `k.id_kunjungan, k.id_pengguna, k.id_properti,
+  p.nama AS nama_pengguna,
+  pr.nama AS nama_properti,
+  k.tanggal_kunjungan::text AS tanggal_kunjungan,
+  k.waktu_kunjungan::text AS waktu_kunjungan,
+  k.status, k.pesan, k.dibuat_pada`;
 
 export async function buatKunjungan({
   idPengguna,
@@ -30,15 +36,18 @@ export async function buatKunjungan({
 }
 
 export async function ambilDaftarKunjungan(idPengguna = null) {
-  let sql = `SELECT ${KOLOM} FROM kunjungan`;
+  let sql = `SELECT ${KOLOM_DAFTAR}
+    FROM kunjungan k
+    JOIN pengguna p ON p.id_pengguna = k.id_pengguna
+    JOIN properti pr ON pr.id_properti = k.id_properti`;
   const nilai = [];
 
   if (idPengguna !== null) {
-    sql += " WHERE id_pengguna = $1";
+    sql += " WHERE k.id_pengguna = $1";
     nilai.push(idPengguna);
   }
 
-  sql += " ORDER BY tanggal_kunjungan DESC, waktu_kunjungan DESC";
+  sql += " ORDER BY k.tanggal_kunjungan DESC, k.waktu_kunjungan DESC";
 
   const hasil = await pool.query(sql, nilai);
   return hasil.rows;
