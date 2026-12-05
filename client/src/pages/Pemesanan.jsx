@@ -109,12 +109,19 @@ export default function Pemesanan() {
     return (
       <main className="pemesanan">
         <h1>Pemesanan berhasil dibuat</h1>
-        <p>Properti: {properti.nama}</p>
-        <p>Kode transaksi: <strong>{hasil.kode}</strong></p>
-        <p>Total nilai: {formatRupiah(Number(hasil.total_nilai))}</p>
-        <p>Status: {hasil.status}</p>
+        <section className="pemesanan-ringkasan">
+          <h3>{properti.nama}</h3>
+          <p>
+            Kode transaksi:{" "}
+            <strong className="pemesanan-kode">{hasil.kode}</strong>
+          </p>
+          <p>Total nilai: {formatRupiah(Number(hasil.total_nilai))}</p>
+          <p>Status: {hasil.status.replace(/_/g, " ")}</p>
+        </section>
         <p>Langkah berikutnya adalah pembayaran (halaman pembayaran menyusul).</p>
-        <Link to="/">Kembali ke beranda</Link>
+        <Link to="/" className="pemesanan-tombol pemesanan-tombol-tautan">
+          Kembali ke beranda
+        </Link>
       </main>
     );
   }
@@ -183,47 +190,63 @@ export default function Pemesanan() {
 
       <fieldset className="pemesanan-grup">
         <legend>Cara pelunasan</legend>
-        <label>
-          <input
-            type="radio"
-            name="jenis"
-            checked={jenis === "tunai"}
-            onChange={() => pilihJenis("tunai")}
-          />{" "}
-          Tunai
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="jenis"
-            checked={jenis === "kpr"}
-            onChange={() => pilihJenis("kpr")}
-          />{" "}
-          KPR
-        </label>
+        <div className="pemesanan-pilihan">
+          <label className="pemesanan-kartu">
+            <input
+              type="radio"
+              name="jenis"
+              checked={jenis === "tunai"}
+              onChange={() => pilihJenis("tunai")}
+            />
+            <span className="pemesanan-kartu-isi">
+              <strong>Tunai</strong>
+              <small>Dibayar langsung, penuh atau bertahap</small>
+            </span>
+          </label>
+          <label className="pemesanan-kartu">
+            <input
+              type="radio"
+              name="jenis"
+              checked={jenis === "kpr"}
+              onChange={() => pilihJenis("kpr")}
+            />
+            <span className="pemesanan-kartu-isi">
+              <strong>KPR</strong>
+              <small>Cicilan lewat bank</small>
+            </span>
+          </label>
+        </div>
       </fieldset>
 
       {jenis === "tunai" && (
         <fieldset className="pemesanan-grup">
           <legend>Skema pembayaran</legend>
-          <label>
-            <input
-              type="radio"
-              name="skema"
-              checked={skema === "penuh"}
-              onChange={() => pilihSkema("penuh")}
-            />{" "}
-            Penuh
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="skema"
-              checked={skema === "bertahap"}
-              onChange={() => pilihSkema("bertahap")}
-            />{" "}
-            Bertahap
-          </label>
+          <div className="pemesanan-pilihan">
+            <label className="pemesanan-kartu">
+              <input
+                type="radio"
+                name="skema"
+                checked={skema === "penuh"}
+                onChange={() => pilihSkema("penuh")}
+              />
+              <span className="pemesanan-kartu-isi">
+                <strong>Penuh</strong>
+                <small>Lunas sekaligus</small>
+              </span>
+            </label>
+            <label className="pemesanan-kartu">
+              <input
+                type="radio"
+                name="skema"
+                checked={skema === "bertahap"}
+                onChange={() => pilihSkema("bertahap")}
+              />
+              <span className="pemesanan-kartu-isi">
+                <strong>Bertahap</strong>
+                <small>DP dulu, lalu pelunasan</small>
+              </span>
+            </label>
+          </div>
         </fieldset>
       )}
 
@@ -285,10 +308,10 @@ export default function Pemesanan() {
         </section>
       )}
 
-      {!badan && jenis && <p className="pemesanan-galat">{galatBody}</p>}
-      {galatKirim && <p className="pemesanan-galat">{galatKirim}</p>}
+      {!badan && jenis && <p className="pemesanan-petunjuk">{galatBody}</p>}
+      {galatKirim && <p className="pemesanan-galat" role="alert">{galatKirim}</p>}
 
-      <button type="button" onClick={kirimPemesanan} disabled={!badan || sedangKirim}>
+      <button type="button" className="pemesanan-tombol" onClick={kirimPemesanan} disabled={!badan || sedangKirim}>
         {sedangKirim ? "Mengirim..." : "Buat Pemesanan"}
       </button>
     </main>
