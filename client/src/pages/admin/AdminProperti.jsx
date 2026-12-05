@@ -1,15 +1,5 @@
-
 import { useEffect, useState } from "react";
-import {
-  Search,
-  Plus,
-  Pencil,
-  Trash2,
-  X,
-  Image,
-  RefreshCw,
-  Upload,
-} from "lucide-react";
+import { Search, Plus, Pencil, Trash2, X, Image, RefreshCw, Upload,} from "lucide-react";
 import { gunakanOtentikasi } from "../../services/KonteksOtentikasi";
 import "../../styles/AdminProperti.css";
 
@@ -33,23 +23,49 @@ const formAwal = {
   kamar_mandi: "",
   deskripsi: "",
   fasilitas: "",
-  foto: "",
 };
 
-const formatRupiah = (angka) => {
-  if (angka === null || angka === undefined || angka === "") return "-";
+const formatRupiah = (angka) =>
+  angka == null || angka === ""
+    ? "-"
+    : new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(angka);
 
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(angka);
-};
-
-const formatAngka = (angka) =>
-  angka === null || angka === undefined ? "" : angka;
-
+const formatAngka = (angka) => angka ?? "";
 const ubahAngka = (nilai) => (nilai === "" ? null : Number(nilai));
+
+const ambilJSON = async (url, opsi) => {
+  const response = await fetch(url, opsi);
+  const hasil = await response.json();
+
+  if (!response.ok) {
+    throw new Error(hasil.message || "Terjadi kesalahan pada server");
+  }
+
+  return hasil;
+};
+
+const buatFormEdit = (item) => ({
+  nama: item.nama || "",
+  tipe_detail: item.tipe_detail || "",
+  id_tipe_properti: item.id_tipe_properti || "",
+  id_lokasi: item.id_lokasi || "",
+  id_agen: formatAngka(item.id_agen),
+  alamat: item.alamat || "",
+  harga_jual: formatAngka(item.harga_jual),
+  harga_sewa: formatAngka(item.harga_sewa),
+  dijual: Boolean(item.dijual),
+  disewakan: Boolean(item.disewakan),
+  luas_tanah: formatAngka(item.luas_tanah),
+  luas_bangunan: formatAngka(item.luas_bangunan),
+  kamar_tidur: formatAngka(item.kamar_tidur),
+  kamar_mandi: formatAngka(item.kamar_mandi),
+  deskripsi: item.deskripsi || "",
+  fasilitas: item.fasilitas || "",
+});
 
 export default function AdminProperti() {
   const { token } = gunakanOtentikasi();
@@ -57,7 +73,7 @@ export default function AdminProperti() {
   const [properti, setProperti] = useState([]);
   const [tipeProperti, setTipeProperti] = useState([]);
   const [lokasi, setLokasi] = useState([]);
-  const [form, setForm] = useState(formAwal);
+  const [form, setForm] = useState({ ...formAwal });
   const [propertiDipilih, setPropertiDipilih] = useState(null);
   const [fotoFile, setFotoFile] = useState(null);
   const [fotoPreview, setFotoPreview] = useState("");
@@ -78,41 +94,32 @@ export default function AdminProperti() {
     setSedangMuat(true);
 
     try {
-      const respons = await Promise.all([
-        fetch(`${API}/properti`),
-        fetch(`${API}/tipe-properti`),
-        fetch(`${API}/lokasi`),
+      const [dataProperti, dataTipe, dataLokasi] = await Promise.all([
+        ambilJSON(`${API}/properti`),
+        ambilJSON(`${API}/tipe-properti`),
+        ambilJSON(`${API}/lokasi`),
       ]);
 
-      const data = await Promise.all(respons.map((res) => res.json()));
-
-      respons.forEach((res, index) => {
-        if (!res.ok) {
-          throw new Error(
-            data[index].message || "Gagal mengambil data properti"
-          );
-        }
-      });
-
       const daftarProperti = await Promise.all(
-        (data[0].data || []).map(async (item) => {
-          const resFoto = await fetch(
-            `${API}/properti/${item.id_properti}/foto`
-          );
-          const hasilFoto = await resFoto.json();
+        (dataProperti.data || []).map(async (item) => {
+          try {
+            const hasilFoto = await ambilJSON(
+              `${API}/properti/${item.id_properti}/foto`
+            );
 
-          return {
-            ...item,
-            foto: resFoto.ok
-              ? hasilFoto.data?.map((foto) => foto.tautan) || []
-              : [],
-          };
+            return {
+              ...item,
+              foto: (hasilFoto.data || []).map((foto) => foto.tautan),
+            };
+          } catch {
+            return { ...item, foto: [] };
+          }
         })
       );
 
       setProperti(daftarProperti);
-      setTipeProperti(data[1].data || []);
-      setLokasi(data[2].data || []);
+      setTipeProperti(dataTipe.data || []);
+      setLokasi(dataLokasi.data || []);
     } catch (error) {
       tampilkanPesan(error.message, "error");
     } finally {
@@ -126,7 +133,9 @@ export default function AdminProperti() {
 
   useEffect(() => {
     return () => {
-      if (fotoPreview) URL.revokeObjectURL(fotoPreview);
+      if (fotoPreview) {
+        URL.revokeObjectURL(fotoPreview);
+      }
     };
   }, [fotoPreview]);
 
@@ -142,10 +151,7 @@ export default function AdminProperti() {
   const pilihFoto = (file) => {
     if (!file) return;
 
-    if (
-      !/\.(jpg|jpeg)$/i.test(file.name) ||
-      file.type !== "image/jpeg"
-    ) {
+    if (file.type !== "image/jpeg" || !/\.(jpg|jpeg)$/i.test(file.name)) {
       tampilkanPesan("Foto harus berformat JPG atau JPEG.", "error");
       return;
     }
@@ -167,35 +173,15 @@ export default function AdminProperti() {
 
   const bukaTambah = () => {
     setPropertiDipilih(null);
-    setForm(formAwal);
+    setForm({ ...formAwal });
     hapusPilihanFoto();
     setModalTerbuka(true);
   };
 
   const bukaEdit = (item) => {
     setPropertiDipilih(item);
+    setForm(buatFormEdit(item));
     hapusPilihanFoto();
-
-    setForm({
-      nama: item.nama || "",
-      tipe_detail: item.tipe_detail || "",
-      id_tipe_properti: item.id_tipe_properti || "",
-      id_lokasi: item.id_lokasi || "",
-      id_agen: formatAngka(item.id_agen),
-      alamat: item.alamat || "",
-      harga_jual: formatAngka(item.harga_jual),
-      harga_sewa: formatAngka(item.harga_sewa),
-      dijual: Boolean(item.dijual),
-      disewakan: Boolean(item.disewakan),
-      luas_tanah: formatAngka(item.luas_tanah),
-      luas_bangunan: formatAngka(item.luas_bangunan),
-      kamar_tidur: formatAngka(item.kamar_tidur),
-      kamar_mandi: formatAngka(item.kamar_mandi),
-      deskripsi: item.deskripsi || "",
-      fasilitas: item.fasilitas || "",
-      foto: (item.foto || []).join("\n"),
-    });
-
     setModalTerbuka(true);
   };
 
@@ -203,31 +189,20 @@ export default function AdminProperti() {
     const dataFoto = new FormData();
     dataFoto.append("foto", file);
 
-    const response = await fetch(
-      `${API}/properti/${idProperti}/foto`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: dataFoto,
-      }
-    );
-
-    const hasil = await response.json();
-
-    if (!response.ok) {
-      throw new Error(hasil.message || "Gagal mengunggah foto");
-    }
+    await ambilJSON(`${API}/properti/${idProperti}/foto`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: dataFoto,
+    });
   };
 
   const simpanProperti = async (event) => {
     event.preventDefault();
     setSedangSimpan(true);
 
-    const fotoUntukDiunggah = fotoFile;
-    const foto = form.foto
-      .split("\n")
-      .map((url) => url.trim())
-      .filter(Boolean);
+    const idLama = propertiDipilih?.id_properti;
 
     const body = {
       ...form,
@@ -240,12 +215,11 @@ export default function AdminProperti() {
       luas_bangunan: ubahAngka(form.luas_bangunan),
       kamar_tidur: ubahAngka(form.kamar_tidur),
       kamar_mandi: ubahAngka(form.kamar_mandi),
-      foto,
+      foto: propertiDipilih?.foto || [],
     };
 
     try {
-      const idLama = propertiDipilih?.id_properti;
-      const response = await fetch(
+      const hasil = await ambilJSON(
         idLama ? `${API}/properti/${idLama}` : `${API}/properti`,
         {
           method: idLama ? "PUT" : "POST",
@@ -257,29 +231,21 @@ export default function AdminProperti() {
         }
       );
 
-      const hasil = await response.json();
-
-      if (!response.ok) {
-        throw new Error(hasil.message || "Gagal menyimpan properti");
-      }
-
       const idProperti = idLama || hasil.data?.id_properti;
-
-      let pesanSukses = idLama
+      const pesanSukses = idLama
         ? "Properti berhasil diperbarui"
         : "Properti berhasil ditambahkan";
 
-      if (fotoUntukDiunggah && idProperti) {
+      if (fotoFile && idProperti) {
         try {
-          await unggahFoto(idProperti, fotoUntukDiunggah);
-          pesanSukses += " dan foto berhasil diunggah";
-        } catch (errorFoto) {
-          tampilkanPesan(
-            `Properti berhasil disimpan, tetapi foto gagal diunggah: ${errorFoto.message}`,
-            "error"
-          );
+          await unggahFoto(idProperti, fotoFile);
+        } catch (error) {
           setModalTerbuka(false);
           hapusPilihanFoto();
+          tampilkanPesan(
+            `Properti berhasil disimpan, tetapi foto gagal diunggah: ${error.message}`,
+            "error"
+          );
           await ambilData();
           return;
         }
@@ -287,7 +253,14 @@ export default function AdminProperti() {
 
       setModalTerbuka(false);
       hapusPilihanFoto();
-      tampilkanPesan(pesanSukses, "success");
+
+      tampilkanPesan(
+        fotoFile
+          ? `${pesanSukses} dan foto berhasil diunggah`
+          : pesanSukses,
+        "success"
+      );
+
       await ambilData();
     } catch (error) {
       tampilkanPesan(error.message, "error");
@@ -302,19 +275,12 @@ export default function AdminProperti() {
     }
 
     try {
-      const response = await fetch(
-        `${API}/properti/${item.id_properti}`,
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
-
-      const hasil = await response.json();
-
-      if (!response.ok) {
-        throw new Error(hasil.message || "Gagal menghapus properti");
-      }
+      await ambilJSON(`${API}/properti/${item.id_properti}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       tampilkanPesan("Properti berhasil dihapus", "success");
       await ambilData();
@@ -352,7 +318,10 @@ export default function AdminProperti() {
           </p>
         </div>
 
-        <button className="properti-tombol utama" onClick={bukaTambah}>
+        <button
+          className="properti-tombol utama"
+          onClick={bukaTambah}
+        >
           <Plus size={18} />
           Tambah Properti
         </button>
@@ -437,12 +406,14 @@ export default function AdminProperti() {
                     </td>
 
                     <td>{item.nama_tipe || "-"}</td>
+
                     <td>
                       {item.kota || "-"}
                       <span className="properti-provinsi">
                         {item.provinsi || ""}
                       </span>
                     </td>
+
                     <td>{formatRupiah(item.harga_jual)}</td>
                     <td>{formatRupiah(item.harga_sewa)}</td>
 
@@ -465,6 +436,7 @@ export default function AdminProperti() {
                         >
                           <Pencil size={17} />
                         </button>
+
                         <button
                           className="properti-aksi-hapus"
                           title="Hapus properti"
@@ -561,7 +533,10 @@ export default function AdminProperti() {
                   >
                     <option value="">Pilih lokasi</option>
                     {lokasi.map((item) => (
-                      <option key={item.id_lokasi} value={item.id_lokasi}>
+                      <option
+                        key={item.id_lokasi}
+                        value={item.id_lokasi}
+                      >
                         {item.kota}, {item.provinsi}
                       </option>
                     ))}
@@ -622,26 +597,15 @@ export default function AdminProperti() {
                   />
                 </label>
 
-                <label className="properti-form-lebar">
-                  Tautan Foto
-                  <textarea
-                    name="foto"
-                    value={form.foto}
-                    onChange={ubahForm}
-                    rows="3"
-                    placeholder="Masukkan satu URL foto pada setiap baris"
-                  />
-                  <span className="properti-bantuan">
-                    Gunakan URL gambar. Pisahkan setiap foto dengan baris baru.
-                  </span>
-                </label>
-
                 <div className="properti-form-lebar">
                   <label>Unggah Foto</label>
 
                   {fotoPreview ? (
                     <div className="properti-upload-preview">
-                      <img src={fotoPreview} alt="Preview foto properti" />
+                      <img
+                        src={fotoPreview}
+                        alt="Preview foto properti"
+                      />
                       <button
                         type="button"
                         onClick={hapusPilihanFoto}

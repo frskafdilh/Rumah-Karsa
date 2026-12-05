@@ -5,9 +5,8 @@ import { apiRequest } from "../../services/api";
 import DetailProperti from "./DetailProperti";
 import "../../styles/properti.css";
 
-function formatHarga(harga) {
-  return harga == null ? "" : Number(harga).toLocaleString("id-ID");
-}
+const formatHarga = (harga) =>
+  harga == null ? "" : Number(harga).toLocaleString("id-ID");
 
 function buatDataProperti(data, foto) {
   return {
@@ -21,7 +20,7 @@ function buatDataProperti(data, foto) {
       ...(data.disewakan ? ["Disewakan"] : []),
     ],
     ketersediaan: data.status_ketersediaan,
-    lokasi: data.alamat,
+    lokasi: data.alamat || "",
     hargaJual: formatHarga(data.harga_jual),
     hargaSewa: data.harga_sewa == null
       ? ""
@@ -38,13 +37,11 @@ function buatDataProperti(data, foto) {
 }
 
 function formatStatus(status) {
-  const daftarStatus = {
+  return {
     tersedia: "Tersedia",
     dipesan: "Dipesan",
     terjual: "Terjual",
-  };
-
-  return daftarStatus[status] || "Belum diketahui";
+  }[status] || "Belum diketahui";
 }
 
 export default function KatalogProperti({ mode = "katalog" }) {
@@ -67,10 +64,7 @@ export default function KatalogProperti({ mode = "katalog" }) {
             const foto = await apiRequest(
               `/properti/${item.id_properti}/foto`
             );
-
-            const gambar = foto.data[0]?.tautan || "";
-
-            return buatDataProperti(item, gambar);
+            return buatDataProperti(item, foto.data[0]?.tautan || "");
           })
         );
 
@@ -85,7 +79,11 @@ export default function KatalogProperti({ mode = "katalog" }) {
     ambilProperti();
   }, []);
 
-  const propertiTampil = properti.filter((item) => {
+  const propertiTersedia = properti.filter(
+    (item) => item.ketersediaan === "tersedia"
+  );
+
+  const propertiTampil = propertiTersedia.filter((item) => {
     const cocokKategori =
       kategori === "Semua" || item.kategori === kategori;
 
@@ -100,7 +98,7 @@ export default function KatalogProperti({ mode = "katalog" }) {
   });
 
   const daftarProperti = isHome
-    ? properti.slice(0, 6)
+    ? propertiTersedia.slice(0, 6)
     : propertiTampil;
 
   return (
@@ -149,20 +147,20 @@ export default function KatalogProperti({ mode = "katalog" }) {
 
               <div className="filter-group">
                 {["Semua", "Dijual", "Disewakan"].map((item) => {
-                  const aktif = status === item;
-                  const kelas =
-                    item === "Dijual"
-                      ? "active-sold"
-                      : item === "Disewakan"
-                        ? "active-rent"
-                        : "active";
+                  const kelas = {
+                    Semua: "active",
+                    Dijual: "active-sold",
+                    Disewakan: "active-rent",
+                  }[item];
 
                   return (
                     <button
                       key={item}
                       type="button"
                       onClick={() => setStatus(item)}
-                      className={`filter-chip ${aktif ? kelas : ""}`}
+                      className={`filter-chip ${
+                        status === item ? kelas : ""
+                      }`}
                     >
                       {item}
                     </button>
@@ -172,7 +170,6 @@ export default function KatalogProperti({ mode = "katalog" }) {
 
               <label className="location-search">
                 <Search size={18} strokeWidth={1.8} />
-
                 <input
                   type="search"
                   value={lokasi}
@@ -191,7 +188,9 @@ export default function KatalogProperti({ mode = "katalog" }) {
         )}
 
         {loading ? (
-          <p className="property-empty-state">Memuat data properti...</p>
+          <p className="property-empty-state">
+            Memuat data properti...
+          </p>
         ) : error ? (
           <p className="property-empty-state">{error}</p>
         ) : daftarProperti.length === 0 ? (
