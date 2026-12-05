@@ -12,6 +12,7 @@
 | GET | /api/properti | Bunga | Daftar seluruh properti | - | 200 `{success, message, data: [...]}` |
 | GET | /api/properti/:id | Bunga | Detail satu properti berdasarkan ID | Parameter URL: `id` | 200 `{success, message, data: {...}}`. Gagal: 404 properti tidak ditemukan |
 | GET | /api/properti/:id/foto | Bunga | Daftar foto berdasarkan ID properti | Parameter URL: `id` | 200 `{success, message, data: [...]}` |
+| POST | /api/properti/:id/foto | Bunga | Upload atau mengganti foto utama properti ke Supabase Storage | Header `Authorization: Bearer <token>`, `multipart/form-data` dengan field `foto` (satu file JPG/JPEG, maksimal 5 MB) | 201 `{success, message, data: {id_foto_properti, id_properti, tautan}}`. Gagal: 400 input/file tidak valid, 401 belum login, 403 bukan admin, 404 properti tidak ditemukan, 500 kesalahan server |
 | POST | /api/transaksi | Sri | Buat transaksi (tunai penuh, tunai bertahap, atau KPR) | `id_properti`, `jenis_pelunasan`, `skema_pembayaran`, `dp_persen`, `id_bank` (detail di 1.1) | 201 + data transaksi (detail di 1.1) |
 | PATCH | /api/transaksi/:id/status | Sri | Ubah status transaksi sesuai aturan Bagian 5; status properti ikut berubah | `status_baru`, `catatan` (opsional) (detail di 1.2) | 200 + data transaksi terbaru (detail di 1.2) |
 | POST | /api/pembayaran | Mei | Simpan pembayaran | | |
@@ -278,6 +279,12 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 - `GET /api/properti/:id` mengambil detail properti berdasarkan ID.
 - `GET /api/properti/:id/foto` mengambil daftar foto berdasarkan ID properti.
 - `harga_jual` dan `harga_sewa` dikirim sebagai string karena kolom database bertipe `numeric`. Frontend perlu menggunakan `Number()` sebelum melakukan perhitungan.
+- `POST /api/properti/:id/foto` hanya dapat diakses admin menggunakan token Bearer.
+- Upload menggunakan `multipart/form-data` dengan nama field `foto`.
+- Satu permintaan hanya menerima satu file JPG/JPEG dengan ukuran maksimal 5 MB.
+- File disimpan di bucket Supabase Storage `foto-properti`, pada folder berdasarkan ID properti.
+- Upload baru menggantikan referensi foto utama sebelumnya di tabel `foto_properti`.
+- Frontend mengunggah foto secara terpisah setelah properti berhasil dibuat atau ketika foto properti diedit.
 - Data pada endpoint daftar properti dan foto berbentuk array, sedangkan detail properti berbentuk objek.
 - Jika properti tidak memiliki foto, data foto dapat berupa array kosong.
 
