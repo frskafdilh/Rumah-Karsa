@@ -3,6 +3,7 @@ import cors from "cors";
 import pool from "./config/database.js";
 import autentikasiRoutes from "./routes/autentikasi.js";
 import transaksiRoutes from "./routes/transaksi.routes.js";
+import propertiRoutes from "./routes/propertiRoutes.js";
 import pembayaranRoutes from './routes/pembayaran.routes.js';
 
 const app = express();
@@ -33,6 +34,7 @@ app.get("/api/health", async (req, res) => {
 
 app.use("/api", autentikasiRoutes);
 app.use("/api/transaksi", transaksiRoutes);
+app.use("/api/properti", propertiRoutes);
 app.use('/api/pembayaran', pembayaranRoutes);
 
 export default app;
