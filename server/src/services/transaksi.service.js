@@ -74,6 +74,17 @@ export async function buatTransaksi(idPengguna, body) {
     if (properti.status_ketersediaan !== "tersedia") {
       throw galat(409, "Properti tidak tersedia");
     }
+    
+    // Satu properti hanya boleh punya satu transaksi aktif (aktif = bukan dibatalkan)
+    const resAktif = await client.query(
+      `SELECT 1 FROM transaksi
+       WHERE id_properti = $1 AND status <> 'dibatalkan'
+       LIMIT 1`,
+      [id_properti]
+    );
+    if (resAktif.rows.length > 0) {
+      throw galat(409, "Properti ini sudah memiliki pemesanan aktif");
+    }
 
     if (kpr) {
       const resBank = await client.query(
