@@ -12,3 +12,27 @@
 .pemesanan-galat {
   color: #b91c1c;
 }
+
+.pemesanan-grup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.pemesanan-ringkasan {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  background: #efe7db;
+  border-radius: 8px;
+}
+
+.pemesanan-pratinjau {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px dashed #b68157;
+  border-radius: 8px;
+}
