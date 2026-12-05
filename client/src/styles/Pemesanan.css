@@ -1,0 +1,227 @@
+.pemesanan {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.pemesanan-harga {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.pemesanan-galat {
+  color: #b91c1c;
+}
+
+.pemesanan-grup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.pemesanan-ringkasan {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  background: #efe7db;
+  border-radius: 8px;
+}
+
+.pemesanan-pratinjau {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px dashed #b68157;
+  border-radius: 8px;
+}
+
+.pemesanan-grup legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: var(--navy, #18344b);
+}
+
+.pemesanan-pilihan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.pemesanan-kartu {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.pemesanan-kartu input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pemesanan-kartu-isi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  background: #fff;
+  border: 2px solid var(--beige, #efe7db);
+  border-radius: 10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.pemesanan-kartu-isi strong {
+  font-size: 1.05rem;
+  color: var(--navy, #18344b);
+}
+
+.pemesanan-kartu-isi small {
+  color: #5b6b78;
+}
+
+.pemesanan-kartu:hover .pemesanan-kartu-isi {
+  border-color: var(--caramel, #d0a078);
+}
+
+.pemesanan-kartu input:checked + .pemesanan-kartu-isi {
+  background: var(--beige, #efe7db);
+  border-color: var(--brown, #b68157);
+}
+
+.pemesanan-kartu input:focus-visible + .pemesanan-kartu-isi {
+  outline: 3px solid var(--caramel, #d0a078);
+  outline-offset: 2px;
+}
+
+.pemesanan-grup > label {
+  font-weight: 600;
+  color: var(--navy, #18344b);
+}
+
+.pemesanan-grup select,
+.pemesanan-grup input[type="text"] {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  color: var(--navy, #18344b);
+  background: #fff;
+  border: 2px solid var(--beige, #efe7db);
+  border-radius: 10px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.pemesanan-grup select:hover,
+.pemesanan-grup input[type="text"]:hover {
+  border-color: var(--caramel, #d0a078);
+}
+
+.pemesanan-grup select:focus,
+.pemesanan-grup input[type="text"]:focus {
+  outline: none;
+  border-color: var(--brown, #b68157);
+  box-shadow: 0 0 0 3px rgba(208, 160, 120, 0.35);
+}
+
+.pemesanan-grup small {
+  color: #5b6b78;
+}
+
+.pemesanan-ringkasan {
+  padding: 1.25rem;
+  background: var(--beige, #efe7db);
+  border: 2px solid var(--caramel, #d0a078);
+  border-radius: 12px;
+}
+
+.pemesanan-ringkasan h3 {
+  margin: 0 0 0.75rem;
+  color: var(--navy, #18344b);
+}
+
+.pemesanan-ringkasan p {
+  margin: 0.35rem 0;
+  color: var(--navy, #18344b);
+}
+
+.pemesanan-ringkasan strong {
+  font-size: 1.4rem;
+}
+
+.pemesanan-ringkasan small {
+  display: block;
+  margin-top: 0.75rem;
+  color: #5b6b78;
+}
+
+.pemesanan-petunjuk {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+  color: #5b6b78;
+}
+
+.pemesanan-tombol {
+  width: 100%;
+  padding: 0.9rem 1.25rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--navy, #18344b);
+  background: var(--caramel, #d0a078);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pemesanan-tombol:hover:not(:disabled) {
+  background: var(--brown, #b68157);
+  color: #fff;
+}
+
+.pemesanan-tombol:focus-visible {
+  outline: 3px solid var(--caramel, #d0a078);
+  outline-offset: 2px;
+}
+
+.pemesanan-tombol:disabled {
+  background: #e5ded3;
+  color: #8a8f94;
+  cursor: not-allowed;
+}
+
+.pemesanan {
+  overflow-wrap: anywhere;
+}
+
+.pemesanan h1 {
+  font-size: clamp(1.6rem, 6vw, 2.25rem);
+  color: var(--navy, #18344b);
+}
+
+.pemesanan a:not(.pemesanan-tombol) {
+  color: var(--brown, #b68157);
+  font-weight: 600;
+}
+
+.pemesanan-galat {
+  padding: 0.75rem 1rem;
+  background: #fdecec;
+  border: 1px solid #f3b4b4;
+  border-radius: 10px;
+}
+
+.pemesanan-ringkasan .pemesanan-kode {
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+
+.pemesanan-tombol-tautan {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
