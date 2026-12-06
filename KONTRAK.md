@@ -34,7 +34,7 @@
 | `id_properti` | integer | Ya | Properti harus `aktif = true`, `dijual = true`, berstatus `tersedia`, dan belum punya transaksi aktif (status selain `dibatalkan`). |
 | `jenis_pelunasan` | string | Ya | `tunai` atau `kpr`. |
 | `skema_pembayaran` | string | Jika tunai | `penuh` atau `bertahap`. Dikosongkan untuk KPR. |
-| `dp_persen` | number | Jika bertahap atau KPR | Angka 1 sampai 99. **Tidak boleh dikirim** untuk tunai penuh. |
+| `dp_persen` | number | Jika bertahap atau KPR | Angka 1 sampai 90. **Tidak boleh dikirim** untuk tunai penuh. |
 | `id_bank` | integer | Jika KPR | Bank harus berstatus aktif. |
 
 Harga (`total_nilai`) **tidak dikirim frontend**. Backend mengambilnya dari `harga_jual` properti.
@@ -97,7 +97,7 @@ Catatan: kolom bertipe `numeric` (`total_nilai`, `dp_persen`) dikirim sebagai **
 | 400 | `jenis_pelunasan` selain tunai/kpr | `jenis_pelunasan harus 'tunai' atau 'kpr'` |
 | 400 | Tunai tanpa skema yang valid | `skema_pembayaran harus 'penuh' atau 'bertahap' untuk tunai` |
 | 400 | Tunai penuh membawa `dp_persen` | `Tunai penuh tidak memakai DP` |
-| 400 | Bertahap/KPR tanpa `dp_persen` 1-99 | `dp_persen wajib diisi dengan angka 1-99` |
+| 400 | Bertahap/KPR tanpa `dp_persen` 1-90 | `dp_persen wajib diisi dengan angka 1-90` |
 | 400 | KPR tanpa `id_bank` | `id_bank wajib untuk KPR` |
 | 401 | Header Authorization kosong atau bukan Bearer | `Token tidak ada` |
 | 401 | Token salah atau kedaluwarsa | `Token tidak valid atau kedaluwarsa` |
