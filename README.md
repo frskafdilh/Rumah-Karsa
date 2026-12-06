@@ -1,24 +1,51 @@
 # Rumah Karsa
 
-Situs web properti dengan sistem transaksi tunai penuh, tunai bertahap, dan KPR.
+Situs web properti sekaligus fasilitator transaksi jual-beli rumah. Rumah Karsa mencatat transaksi dan pembayaran, tetapi **bukan** bank atau payment gateway.
 
-## Tim
-| Anggota | Modul |
-| --- | --- |
-| Friska | Autentikasi, peran, proteksi rute, kerangka admin |
-| Bunga | Katalog, status properti, API properti |
-| Tiar | Formulir kunjungan, kontak |
-| Sri | Halaman pemesanan, transaksi tunai/KPR |
-| Mei | Skema, pembayaran, verifikasi, kuitansi |
+Tiga jalur pembelian:
 
-## Cara Menjalankan
-1. `git clone <url-repo>`
-2. `cd rumah-karsa/frontend`
-3. `npm install`
-4. Copy `.env.example` jadi `.env` di root, isi datanya
-5. `npm run dev`
+- **Tunai penuh**: pembeli membayar seluruh nilai sekaligus, tanpa DP terpisah.
+- **Tunai bertahap**: pembeli membayar DP, lalu melunasi sisanya sesuai kesepakatan dengan penjual.
+- **KPR**: pembeli membayar DP, mengajukan pembiayaan ke bank, dan jika disetujui bank mencairkan dana ke penjual.
 
-## Aturan Git
-- Kerja di branch pribadi, push lewat Pull Request
-- Dilarang push langsung ke main
-- Lihat `KONTRAK.md` buat bentuk API dan status
+## Teknologi
+
+| Lapisan | Teknologi |
+|---|---|
+| Frontend | Vite + React |
+| Backend | Node.js + Express |
+| Database & penyimpanan file | Supabase (PostgreSQL) |
+| Pengujian API | Postman |
+
+Alur: `React → Express API → Supabase`
+
+## Tim dan Pembagian Tugas
+
+| Anggota | Pekerjaan |
+|---|---|
+| Friska Fadilah Simatupang | Login/daftar, peran (admin, agen, pelanggan), proteksi rute, kerangka panel admin |
+| Bunga Lestari | Katalog, detail dan foto properti, pencarian/filter, status properti, API properti |
+| Baktiar Lammartua Purba | Formulir kunjungan dan pengelolaan status kunjungan |
+| Sri Rezeki Marito Manalu | Halaman pemesanan, kalkulator, pilihan jenis pembelian, transaksi tunai/KPR, status KPR |
+| Meisrik Wahyuni | Pembayaran, unggah bukti, verifikasi admin, kuitansi, tampilan responsif, data induk awal |
+
+Pekerjaan lintas modul dikerjakan bersama: integrasi API, data awal, pengujian ujung-ke-ujung, dan persiapan presentasi.
+
+## Menjalankan Proyek
+
+```bash
+git clone https://github.com/frskafdilh/Rumah-Karsa.git
+cd Rumah-Karsa
+
+# Backend
+cd server
+npm install
+cp .env.example .env
+npm run dev
+
+# Frontend (terminal baru)
+cd client
+npm install
+cp .env.example .env
+npm run dev
+```
