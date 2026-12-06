@@ -50,20 +50,24 @@ function App() {
         <ScrollToTop />
 
         <Routes>
-          {/* Route Publik */}
           <Route path="/" element={<Home />} />
           <Route path="/properti" element={<Properti />} />
           <Route path="/masuk" element={<Masuk />} />
           <Route path="/daftar" element={<Daftar />} />
-          <Route path="/pembayaran" element={<Pembayaran />} />
-          <Route path="/pembayaran/:id_transaksi" element={<Pembayaran />} />
 
-          {/* Route Pelanggan */}
           <Route
             path="/pemesanan/:id_properti"
             element={
               <RuteTerlindungi peran={["pelanggan"]}>
                 <Pemesanan />
+              </RuteTerlindungi>
+            }
+          />
+          <Route
+            path="/pembayaran/:id_transaksi"
+            element={
+              <RuteTerlindungi>
+                <Pembayaran />
               </RuteTerlindungi>
             }
           />
@@ -85,7 +89,6 @@ function App() {
               path="verifikasi"
               element={<Navigate to="/admin/pembayaran" replace />}
             />
-
             <Route
               path="properti"
               element={
