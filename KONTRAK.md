@@ -268,6 +268,98 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 - Saat `dibatalkan`, properti kembali `tersedia` hanya jika tidak ada transaksi lain di properti itu yang statusnya bukan `dibatalkan` (aturan lengkap di Bagian 5.1).
 - Properti dengan `aktif = false` tidak boleh dipesan (404).
 - Satu properti hanya boleh punya satu transaksi aktif, yaitu status selain `dibatalkan` (409).
+### 1.3 Endpoint Kunjungan (Tiar)
+
+**Fungsi:** pelanggan mengajukan jadwal kunjungan ke properti, lalu admin melihat dan mengubah statusnya. Data tersimpan di tabel `kunjungan`.
+
+**Autentikasi:** semua endpoint wajib login (`wajibMasuk`). Header: `Authorization: Bearer <token>`. `id_pengguna` diambil dari token, bukan dari body.
+
+| Method | Endpoint | Peran | Fungsi |
+| --- | --- | --- | --- |
+| POST | /api/kunjungan | Semua yang login | Mengajukan kunjungan |
+| GET | /api/kunjungan | Admin: semua. Lainnya: milik sendiri | Daftar kunjungan |
+| GET | /api/kunjungan/:id | Admin atau pemilik | Detail kunjungan |
+| PATCH | /api/kunjungan/:id/status | Admin | Mengubah status |
+
+#### POST /api/kunjungan
+
+**Request body (JSON):**
+
+| Field | Tipe | Wajib | Keterangan |
+| --- | --- | --- | --- |
+| `id_properti` | angka | Ya | Properti harus ada, `aktif = true`, dan `status_ketersediaan = 'tersedia'`. |
+| `tanggal_kunjungan` | string `YYYY-MM-DD` | Ya | Tidak boleh sebelum hari ini. |
+| `waktu_kunjungan` | string `HH:MM` | Ya | Format jam valid. |
+| `pesan` | string | Tidak | Formulir web mengisinya dengan nama, nomor WhatsApp, dan catatan pelanggan. |
+
+**Contoh request:**
+
+```json
+{
+  "id_properti": 1,
+  "tanggal_kunjungan": "2026-12-10",
+  "waktu_kunjungan": "10:00",
+  "pesan": "Nama: Budi Santoso | WhatsApp: 0821 1231 3423"
+}
+```
+
+**Response sukses (201 Created)**, contoh:
+
+```json
+{
+  "success": true,
+  "message": "Kunjungan berhasil diajukan",
+  "data": {
+    "id_kunjungan": 1,
+    "id_pengguna": 3,
+    "id_properti": 1,
+    "tanggal_kunjungan": "2026-12-10",
+    "waktu_kunjungan": "10:00:00",
+    "status": "tertunda",
+    "pesan": "Nama: Budi Santoso | WhatsApp: 0821 1231 3423",
+    "dibuat_pada": "2026-12-06T03:00:00.000Z"
+  }
+}
+```
+
+**Response gagal:**
+
+| Status | Kondisi | Pesan |
+| --- | --- | --- |
+| 400 | Tanggal sebelum hari ini | `Tanggal kunjungan tidak boleh sebelum hari ini` |
+| 400 | Tanggal atau waktu tidak valid | `Tanggal atau waktu tidak valid` |
+| 401 | Header Authorization kosong | `Token tidak ada` |
+| 404 | Properti tidak ada | `Properti tidak ditemukan` |
+| 409 | Properti nonaktif atau bukan `tersedia` | `Properti sudah tidak tersedia untuk kunjungan` |
+
+#### GET /api/kunjungan
+
+Admin mendapat semua kunjungan, pengguna lain hanya miliknya. Urutan: tanggal dan waktu terbaru dulu. Setiap item memuat `id_kunjungan`, `id_pengguna`, `id_properti`, `nama_pengguna`, `nama_properti`, `tanggal_kunjungan`, `waktu_kunjungan`, `status`, `pesan`, `dibuat_pada`.
+
+#### GET /api/kunjungan/:id
+
+Detail satu kunjungan. Admin boleh melihat semuanya, pelanggan hanya miliknya sendiri.
+
+#### PATCH /api/kunjungan/:id/status
+
+Hanya admin (`wajibPeran("admin")`). Pelanggan ditolak dengan 403.
+
+**Request body:** `{ "status": "dikonfirmasi" }`
+
+**Nilai status kunjungan:**
+
+| Status | Keterangan |
+| --- | --- |
+| `tertunda` | Permintaan baru (nilai awal) |
+| `dikonfirmasi` | Jadwal disetujui |
+| `selesai` | Kunjungan selesai |
+| `dibatalkan` | Kunjungan dibatalkan |
+
+Catatan: dokumen tugas menyebut `menunggu`, tetapi nilai yang sah di database (CHECK constraint) adalah `tertunda`.
+
+**Sudah diuji:** `POST /api/kunjungan` (pelanggan), `GET /api/kunjungan` (admin, memuat nama pelanggan dan properti), dan `PATCH /api/kunjungan/:id/status` (admin, perubahan tersimpan setelah refresh).
+
+**Belum diuji:** `GET /api/kunjungan/:id`, respons 403 untuk pelanggan, dan peran `agen`.
 
 ### 1.3 GET /api/transaksi (Sri)
 

@@ -1,10 +1,12 @@
 import express from "express";
 import cors from "cors";
 import pool from "./config/database.js";
+
 import autentikasiRoutes from "./routes/autentikasi.js";
 import transaksiRoutes from "./routes/transaksi.routes.js";
+import pembayaranRoutes from "./routes/pembayaran.routes.js";
+import kunjunganRoutes from "./routes/kunjunganRoutes.js";
 import propertiRoutes from "./routes/propertiRoutes.js";
-import pembayaranRoutes from './routes/pembayaran.routes.js';
 import referensiRoutes from "./routes/referensiRoutes.js";
 import bankRoutes from "./routes/bank.routes.js";
 
@@ -36,8 +38,9 @@ app.get("/api/health", async (req, res) => {
 
 app.use("/api", autentikasiRoutes);
 app.use("/api/transaksi", transaksiRoutes);
+app.use("/api/pembayaran", pembayaranRoutes);
+app.use("/api/kunjungan", kunjunganRoutes);
 app.use("/api/properti", propertiRoutes);
-app.use('/api/pembayaran', pembayaranRoutes);
 app.use("/api", referensiRoutes);
 app.use("/api/bank", bankRoutes);
 

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { apiRequest } from "../services/api";
 
 const emptyForm = {
   nama: "",
@@ -9,18 +11,95 @@ const emptyForm = {
   pesan: "",
 };
 
+const POLA_WHATSAPP = /^(\+62|62|0)8[0-9]{8,12}$/;
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
 function getToday() {
   const d = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function getNowTime() {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function cekNama(nilai) {
+  const jumlahHuruf = (nilai.match(/\p{L}/gu) || []).length;
+
+  if (!nilai.trim()) {
+    return "Nama lengkap wajib diisi.";
+  }
+
+  if (jumlahHuruf < 3) {
+    return "Nama minimal 3 huruf.";
+  }
+
+  return "";
+}
+
+function cekWhatsapp(nilai) {
+  const nomor = nilai.replace(/[\s-]/g, "");
+
+  if (!nomor) {
+    return "Nomor WhatsApp wajib diisi.";
+  }
+
+  if (!POLA_WHATSAPP.test(nomor)) {
+    return "Nomor tidak valid. Contoh: 0821 1231 3423.";
+  }
+
+  return "";
 }
 
 function Visit() {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("");
+  const [statusType, setStatusType] = useState("");
+  const [properties, setProperties] = useState([]);
+  const [loadingProperties, setLoadingProperties] = useState(true);
+  const [loadingSubmit, setLoadingSubmit] = useState(false);
 
   const today = getToday();
+  const sudahMasuk = Boolean(localStorage.getItem("rk_token"));
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchProperties() {
+      try {
+        setLoadingProperties(true);
+
+        const response = await apiRequest("/properti");
+
+        if (isMounted) {
+          const tersedia = (response.data || []).filter(
+            (item) => item.status_ketersediaan === "tersedia"
+          );
+          setProperties(tersedia);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setStatusType("error");
+          setStatus(error.message || "Gagal mengambil daftar properti.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingProperties(false);
+        }
+      }
+    }
+
+    fetchProperties();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   function inputClass(name) {
     return `form-input ${errors[name] ? "has-error" : ""}`;
@@ -29,27 +108,49 @@ function Visit() {
   function handleChange(e) {
     const { name, value } = e.target;
 
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+
     setStatus("");
+    setStatusType("");
+  }
+
+  function handleBlur(e) {
+    const { name, value } = e.target;
+    let pesanError = "";
+
+    if (name === "nama") {
+      pesanError = cekNama(value);
+    }
+
+    if (name === "whatsapp") {
+      pesanError = cekWhatsapp(value);
+    }
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: pesanError,
+    }));
   }
 
   function validate() {
     const result = {};
 
-    if (!form.nama.trim()) {
-      result.nama = "Nama wajib diisi.";
-    } else if (form.nama.trim().length < 3) {
-      result.nama = "Nama minimal 3 karakter.";
+    const errorNama = cekNama(form.nama);
+    if (errorNama) {
+      result.nama = errorNama;
     }
 
-    const nomor = form.whatsapp.replace(/[\s-]/g, "");
-
-    if (!nomor) {
-      result.whatsapp = "Nomor WhatsApp wajib diisi.";
-    } else if (!/^(\+62|62|0)8\d{8,11}$/.test(nomor)) {
-      result.whatsapp =
-        "Format nomor tidak sesuai. Contoh: 0812 3456 7890.";
+    const errorWhatsapp = cekWhatsapp(form.whatsapp);
+    if (errorWhatsapp) {
+      result.whatsapp = errorWhatsapp;
     }
 
     if (!form.properti) {
@@ -64,24 +165,69 @@ function Visit() {
 
     if (!form.waktu) {
       result.waktu = "Waktu kunjungan wajib diisi.";
+    } else if (form.tanggal === today && form.waktu < getNowTime()) {
+      result.waktu = "Waktu kunjungan sudah lewat.";
     }
 
     return result;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+
+    setStatus("");
+    setStatusType("");
+
+    if (!sudahMasuk) {
+      setStatusType("error");
+      setStatus("Silakan masuk terlebih dahulu sebelum mengajukan kunjungan.");
+      return;
+    }
 
     const result = validate();
     setErrors(result);
 
     if (Object.keys(result).length > 0) {
-      setStatus("error");
+      setStatusType("error");
+      setStatus("Periksa kembali kolom yang wajib diisi.");
       return;
     }
 
-    setStatus("success");
-    setForm(emptyForm);
+    const pesanLengkap = [
+      `Nama: ${form.nama.trim()}`,
+      `WhatsApp: ${form.whatsapp.trim()}`,
+      form.pesan.trim(),
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
+    try {
+      setLoadingSubmit(true);
+
+      const response = await apiRequest("/kunjungan", {
+        method: "POST",
+        body: JSON.stringify({
+          id_properti: Number(form.properti),
+          tanggal_kunjungan: form.tanggal,
+          waktu_kunjungan: form.waktu,
+          pesan: pesanLengkap,
+        }),
+      });
+
+      setStatusType("success");
+      setStatus(response.message || "Permintaan kunjungan berhasil dikirim.");
+
+      setForm(emptyForm);
+      setErrors({});
+    } catch (error) {
+      setStatusType("error");
+      setStatus(
+        error.message ||
+          "Permintaan kunjungan gagal dikirim. Silakan coba kembali."
+      );
+    } finally {
+      setLoadingSubmit(false);
+    }
   }
 
   return (
@@ -90,35 +236,32 @@ function Visit() {
         <div className="visit-heading">
           <p className="visit-eyebrow">Jadwalkan Kunjungan</p>
 
-          <h2 className="visit-title">
-            Jadwalkan Kunjungan Property
-          </h2>
+          <h2 className="visit-title">Jadwalkan Kunjungan Property</h2>
 
           <p className="visit-description">
-            Isi formulir berikut untuk menjadwalkan kunjungan ke properti
-            yang Anda minati. Tim kami akan segera menghubungi Anda.
+            Isi formulir berikut untuk menjadwalkan kunjungan ke properti yang
+            Anda minati. Tim kami akan segera memproses permintaan Anda.
           </p>
 
-          <p className="visit-tagline">
-            Rumah impian menantikan Anda
-          </p>
+          <p className="visit-tagline">Rumah impian menantikan Anda</p>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="visit-form"
-        >
-          {status === "success" && (
-            <p role="status" className="form-status form-success">
-              Permintaan kunjungan berhasil dikirim. Tim kami akan segera
-              menghubungi Anda lewat WhatsApp.
+        <form onSubmit={handleSubmit} noValidate className="visit-form">
+          {!sudahMasuk && (
+            <p role="status" className="form-status form-failure">
+              Anda perlu <Link to="/masuk">masuk</Link> terlebih dahulu untuk
+              mengajukan kunjungan.
             </p>
           )}
 
-          {status === "error" && (
-            <p role="alert" className="form-status form-failure">
-              Permintaan belum terkirim. Periksa kembali kolom yang ditandai.
+          {status && (
+            <p
+              role={statusType === "error" ? "alert" : "status"}
+              className={`form-status ${
+                statusType === "success" ? "form-success" : "form-failure"
+              }`}
+            >
+              {status}
             </p>
           )}
 
@@ -133,14 +276,14 @@ function Visit() {
               type="text"
               value={form.nama}
               onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="Contoh: Budi Santoso"
+              maxLength={100}
               aria-invalid={Boolean(errors.nama)}
               className={inputClass("nama")}
             />
 
-            {errors.nama && (
-              <p className="form-error">{errors.nama}</p>
-            )}
+            {errors.nama && <p className="form-error">{errors.nama}</p>}
           </div>
 
           <div className="form-group">
@@ -154,14 +297,14 @@ function Visit() {
               type="tel"
               value={form.whatsapp}
               onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="Contoh: 0812 3456 7890"
+              maxLength={18}
               aria-invalid={Boolean(errors.whatsapp)}
               className={inputClass("whatsapp")}
             />
 
-            {errors.whatsapp && (
-              <p className="form-error">{errors.whatsapp}</p>
-            )}
+            {errors.whatsapp && <p className="form-error">{errors.whatsapp}</p>}
           </div>
 
           <div className="form-group">
@@ -176,44 +319,24 @@ function Visit() {
               onChange={handleChange}
               aria-invalid={Boolean(errors.properti)}
               className={inputClass("properti")}
+              disabled={loadingProperties || properties.length === 0}
             >
-              <option value="Medan Residence">Medan Residence</option>
-              <option value="The Horizon Residences">
-                The Horizon Residences
+              <option value="">
+                {loadingProperties
+                  ? "Memuat daftar properti..."
+                  : properties.length === 0
+                    ? "Belum ada properti tersedia"
+                    : "Pilih properti"}
               </option>
-              <option value="The Skyline Loft Residence">
-                The Skyline Loft Residence
-              </option>
-              <option value="The Skyline Premium Residence">
-                The Skyline Premium Residence
-              </option>
-              <option value="Cluster Atria Modern">
-                Cluster Atria Modern
-              </option>
-              <option value="The Prestige Cluster Home">
-                The Prestige Cluster Home
-              </option>
-              <option value="BHG Minimalist Residence">
-                BHG Minimalist Residence
-              </option>
-              <option value="The Paddy View Villa">
-                The Paddy View Villa
-              </option>
-              <option value="The Oak Home">The Oak Home</option>
-              <option value="The Tropical Haven">
-                The Tropical Haven
-              </option>
-              <option value="The Nordic House">
-                The Nordic House
-              </option>
-              <option value="Griya Asri Type 45">
-                Griya Asri Type 45
-              </option>
+
+              {properties.map((property) => (
+                <option key={property.id_properti} value={property.id_properti}>
+                  {property.nama}
+                </option>
+              ))}
             </select>
 
-            {errors.properti && (
-              <p className="form-error">{errors.properti}</p>
-            )}
+            {errors.properti && <p className="form-error">{errors.properti}</p>}
           </div>
 
           <div className="form-group">
@@ -232,9 +355,7 @@ function Visit() {
               className={inputClass("tanggal")}
             />
 
-            {errors.tanggal && (
-              <p className="form-error">{errors.tanggal}</p>
-            )}
+            {errors.tanggal && <p className="form-error">{errors.tanggal}</p>}
           </div>
 
           <div className="form-group">
@@ -252,9 +373,7 @@ function Visit() {
               className={inputClass("waktu")}
             />
 
-            {errors.waktu && (
-              <p className="form-error">{errors.waktu}</p>
-            )}
+            {errors.waktu && <p className="form-error">{errors.waktu}</p>}
           </div>
 
           <div className="form-group">
@@ -266,6 +385,7 @@ function Visit() {
               id="pesan"
               name="pesan"
               rows="3"
+              maxLength={300}
               value={form.pesan}
               onChange={handleChange}
               placeholder="Tulis pesan Anda..."
@@ -273,8 +393,12 @@ function Visit() {
             />
           </div>
 
-          <button type="submit" className="btn-primary form-submit">
-            Kirim Permintaan
+          <button
+            type="submit"
+            className="btn-primary form-submit"
+            disabled={loadingSubmit || loadingProperties}
+          >
+            {loadingSubmit ? "Mengirim Permintaan..." : "Kirim Permintaan"}
           </button>
         </form>
       </div>
