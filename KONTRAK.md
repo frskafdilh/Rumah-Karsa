@@ -359,7 +359,17 @@ Catatan: dokumen tugas menyebut `menunggu`, tetapi nilai yang sah di database (C
 
 **Sudah diuji:** `POST /api/kunjungan` (pelanggan), `GET /api/kunjungan` (admin, memuat nama pelanggan dan properti), dan `PATCH /api/kunjungan/:id/status` (admin, perubahan tersimpan setelah refresh).
 
-**Belum diuji:** `GET /api/kunjungan/:id`, respons 403 untuk pelanggan, dan peran `agen`.
+**Efek database:** `POST` menambah baris di `kunjungan`. `PATCH` mengubah kolom `status` di `kunjungan`. `GET` membaca `kunjungan` dengan `JOIN` ke `pengguna` dan `properti`.
+
+**Hasil pengujian (6 Desember 2026):** dikirim lewat PowerShell `Invoke-WebRequest` ke `http://localhost:5000`, dengan token dari `POST /api/masuk`.
+
+| Request | Token | Status | Hasil |
+| --- | --- | --- | --- |
+| `POST /api/kunjungan` | pelanggan | 201 | Kunjungan baru tersimpan, `status` = `tertunda`, `id_pengguna` dari token |
+| `PATCH /api/kunjungan/23/status` | pelanggan | 403 | `Tidak punya hak akses` |
+| `PATCH /api/kunjungan/23/status` | admin | 200 | `status` berubah menjadi `dikonfirmasi` |
+
+**Belum diuji:** `GET /api/kunjungan/:id` dan peran `agen`. Saat ini `PATCH` hanya mengizinkan `admin`.
 
 ### 1.3 GET /api/transaksi (Sri)
 

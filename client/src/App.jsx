@@ -1,5 +1,11 @@
 import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 import { PenyediaOtentikasi } from "./services/KonteksOtentikasi.jsx";
 import RuteTerlindungi from "./components/RuteTerlindungi.jsx";
 import AdminLayout from "./components/AdminLayout.jsx";
@@ -12,8 +18,8 @@ import Home from "./pages/home.jsx";
 import Masuk from "./pages/Masuk.jsx";
 import Daftar from "./pages/Daftar.jsx";
 import Properti from "./pages/Properti.jsx";
-import Pembayaran from "./pages/pembayaran.jsx";
 import Pemesanan from "./pages/Pemesanan.jsx";
+import Pembayaran from "./pages/pembayaran.jsx";
 import "./styles/home.css";
 import "./App.css";
 import "./index.css";
@@ -24,11 +30,13 @@ function ScrollToTop() {
   useEffect(() => {
     if (hash) {
       const element = document.getElementById(hash.slice(1));
+
       if (element) {
         element.scrollIntoView({ behavior: "instant", block: "start" });
         return;
       }
     }
+
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname, hash]);
 
@@ -50,7 +58,7 @@ function App() {
           <Route
             path="/pemesanan/:id_properti"
             element={
-              <RuteTerlindungi>
+              <RuteTerlindungi peran={["pelanggan"]}>
                 <Pemesanan />
               </RuteTerlindungi>
             }
@@ -64,10 +72,11 @@ function App() {
             }
           />
 
+          {/* Route Admin khusus Admin */}
           <Route
             path="/admin"
             element={
-              <RuteTerlindungi peran={["admin", "agen"]}>
+              <RuteTerlindungi peran={["admin"]}>
                 <AdminLayout />
               </RuteTerlindungi>
             }
@@ -76,7 +85,10 @@ function App() {
             <Route path="kunjungan" element={<AdminKunjungan />} />
             <Route path="kpr" element={<AdminKpr />} />
             <Route path="pembayaran" element={<VerifikasiPembayaran />} />
-            <Route path="verifikasi" element={<Navigate to="/admin/pembayaran" replace />} />
+            <Route
+              path="verifikasi"
+              element={<Navigate to="/admin/pembayaran" replace />}
+            />
             <Route
               path="properti"
               element={
