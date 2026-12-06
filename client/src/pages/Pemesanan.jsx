@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ambilProperti, ambilDaftarBank } from "../services/apiProperti.js";
 import {
   formatRupiah,
@@ -15,6 +15,7 @@ import "../styles/Pemesanan.css";
 
 export default function Pemesanan() {
   const { id_properti: idProperti } = useParams();
+  const arahkan = useNavigate();
   const [properti, setProperti] = useState(null);
   const [sedangMuat, setSedangMuat] = useState(true);
   const [galat, setGalat] = useState("");
@@ -28,7 +29,6 @@ export default function Pemesanan() {
   const { token } = gunakanOtentikasi();
   const [sedangKirim, setSedangKirim] = useState(false);
   const [galatKirim, setGalatKirim] = useState("");
-  const [hasil, setHasil] = useState(null);
 
   useEffect(() => {
     let dibatalkan = false;
@@ -83,31 +83,6 @@ export default function Pemesanan() {
     return (
       <main className="pemesanan">
         <h1>Properti tidak ditemukan</h1>
-        <Link to="/">Kembali ke beranda</Link>
-      </main>
-    );
-  }
-
-  if (hasil) {
-    return (
-      <main className="pemesanan">
-        <h1>Pemesanan berhasil dibuat</h1>
-        <section className="pemesanan-ringkasan">
-          <h3>{properti.nama}</h3>
-          <p>
-            Kode transaksi:{" "}
-            <strong className="pemesanan-kode">{hasil.kode}</strong>
-          </p>
-          <p>Total nilai: {formatRupiah(Number(hasil.total_nilai))}</p>
-          <p>Status: {hasil.status.replace(/_/g, " ")}</p>
-        </section>
-        <p>Langkah berikutnya: pilih metode dan unggah bukti pembayaran.</p>
-        <Link
-          to={`/pembayaran/${hasil.id_transaksi}`}
-          className="pemesanan-tombol pemesanan-tombol-tautan"
-        >
-          Lanjut ke Pembayaran
-        </Link>
         <Link to="/">Kembali ke beranda</Link>
       </main>
     );
@@ -181,9 +156,14 @@ export default function Pemesanan() {
         badan,
         token,
       });
-      const hasilData = data?.data ?? data;
-      localStorage.setItem(`transaksi_${hasilData.id_transaksi}`, JSON.stringify(hasilData));
-      setHasil(hasilData);
+
+      if (!data?.id_transaksi) {
+        throw new Error("Transaksi dibuat, tetapi ID transaksi tidak diterima.");
+      }
+
+      localStorage.setItem(`transaksi_${data.id_transaksi}`, JSON.stringify(data));
+
+      arahkan(`/pembayaran/${data.id_transaksi}`);
     } catch (e) {
       setGalatKirim(
         e.status === 401 ? "Sesi Anda berakhir. Silakan masuk lagi." : e.message
