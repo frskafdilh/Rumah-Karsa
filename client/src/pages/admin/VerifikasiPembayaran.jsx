@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import "../../styles/Pembayaran.css";
+import "../../styles/pembayaran.css";
 
 const API_URL = "http://localhost:5000/api";
 

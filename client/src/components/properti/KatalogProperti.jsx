@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import { apiRequest } from "../../services/api";
 import DetailProperti from "./DetailProperti";
-import "../../styles/properti.css";
+import "../../styles/Properti.css";
 
 const formatHarga = (harga) =>
   harga == null ? "" : Number(harga).toLocaleString("id-ID");
