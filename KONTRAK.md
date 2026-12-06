@@ -355,7 +355,9 @@ Hanya admin (`wajibPeran("admin")`). Pelanggan ditolak dengan 403.
 
 Catatan: dokumen tugas menyebut `menunggu`, tetapi nilai yang sah di database (CHECK constraint) adalah `tertunda`.
 
-**Belum diuji:** `GET /:id`, `PATCH` status, respons 403 untuk pelanggan, dan peran `agen`. Saat ini `PATCH` dan halaman `/admin` hanya mengizinkan `admin`.
+**Sudah diuji:** `POST /api/kunjungan` (pelanggan), `GET /api/kunjungan` (admin, memuat nama pelanggan dan properti), dan `PATCH /api/kunjungan/:id/status` (admin, perubahan tersimpan setelah refresh).
+
+**Belum diuji:** `GET /api/kunjungan/:id`, respons 403 untuk pelanggan, dan peran `agen`.
 
 ## 2. Nilai Status Properti (diisi: Bunga)
 
