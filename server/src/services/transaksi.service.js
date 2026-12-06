@@ -92,7 +92,6 @@ export async function buatTransaksi(idPengguna, body) {
       throw galat(409, "Properti tidak tersedia");
     }
     
-    // Satu properti hanya boleh punya satu transaksi aktif (aktif = bukan dibatalkan)
     const resAktif = await client.query(
       `SELECT 1 FROM transaksi
        WHERE id_properti = $1 AND status <> 'dibatalkan'
@@ -152,15 +151,17 @@ export async function buatTransaksi(idPengguna, body) {
   }
 }
 
-export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas, catatan = null) {
+export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas, catatan = null, clientOpsional = null) {
 
   if (!Object.hasOwn(TRANSISI, statusBaru)) {
     throw galat(400, "Status baru tidak dikenal");
   }
 
-  const client = await pool.connect();
+  const client = clientOpsional || await pool.connect();
+  const harusReleaseClient = !clientOpsional;
+
   try {
-    await client.query("BEGIN");
+    if (!clientOpsional) await client.query("BEGIN");
 
     const resTrx = await client.query(
       "SELECT * FROM transaksi WHERE id_transaksi = $1 FOR UPDATE",
@@ -176,7 +177,6 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
     const statusKpr = STATUS_KPR[statusBaru];
 
     if (statusKpr) {
-
       const kolomTanggal =
         statusBaru === "menunggu_kpr" ? "tanggal_pengajuan_kpr" : "tanggal_keputusan_kpr";
 
@@ -216,13 +216,13 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
       );
     }
 
-    await client.query("COMMIT");
+    if (!clientOpsional) await client.query("COMMIT");
     return transaksiBaru;
   } catch (err) {
-    await client.query("ROLLBACK");
+    if (!clientOpsional) await client.query("ROLLBACK");
     throw err;
   } finally {
-    client.release();
+    if (harusReleaseClient) client.release();
   }
 }
 
