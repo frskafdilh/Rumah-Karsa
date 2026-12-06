@@ -1,182 +1,197 @@
-import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
-import "../styles/Pembayaran.css";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { apiRequest } from "../services/api";
+import "../styles/pembayaran.css";
 
-const API_URL = "http://localhost:5000/api";
+const formatRupiah = (nilai) => new Intl.NumberFormat("id-ID", {
+  style: "currency", currency: "IDR", maximumFractionDigits: 0,
+}).format(Number(nilai || 0));
+
+const formatTanggal = (nilai) => nilai ? new Date(nilai).toLocaleString("id-ID") : "-";
+
+function tentukanTagihan(transaksi, riwayat) {
+  if (!transaksi) return null;
+  const sudahDibayar = riwayat
+    .filter((item) => item.status === "berhasil")
+    .reduce((total, item) => total + Number(item.nominal), 0);
+  if (transaksi.status === "menunggu_pembayaran") {
+    return { jenis: "PEMBAYARAN_PENUH", nominal: Number(transaksi.total_nilai) };
+  }
+  if (transaksi.status === "menunggu_dp") {
+    return {
+      jenis: "DP",
+      nominal: Math.round(Number(transaksi.total_nilai) * Number(transaksi.dp_persen) / 100),
+    };
+  }
+  if (["menunggu_pelunasan", "kpr_disetujui"].includes(transaksi.status)) {
+    return {
+      jenis: transaksi.status === "menunggu_pelunasan" ? "PELUNASAN" : "PENCAIRAN_KPR",
+      nominal: Math.max(0, Number(transaksi.total_nilai) - sudahDibayar),
+    };
+  }
+  return null;
+}
 
 export default function Pembayaran() {
-    const { id_transaksi } = useParams();
-    const [transaksi, setTransaksi] = useState(null);
-    const [riwayat, setRiwayat] = useState([]);
-    const [buktiFile, setBuktiFile] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [pesan, setPesan] = useState("");
+  const { id_transaksi: idTransaksi } = useParams();
+  const [transaksi, setTransaksi] = useState(null);
+  const [riwayat, setRiwayat] = useState([]);
+  const [metode, setMetode] = useState("transfer_bank");
+  const [bukti, setBukti] = useState(null);
+  const [memuat, setMemuat] = useState(true);
+  const [mengirim, setMengirim] = useState(false);
+  const [pesan, setPesan] = useState("");
+  const [galat, setGalat] = useState("");
 
-    useEffect(() => {
-        document.body.style.backgroundColor = '#f5f1eb';
-        return () => { document.body.style.backgroundColor = ''; };
-    }, []);
-
-    useEffect(() => {
-        const ambilData = async () => {
-        try {
-            const id = id_transaksi || 10;
-            const res = await fetch(`${API_URL}/pembayaran/transaksi/${id}`);
-            const json = await res.json();
-            if (json.success) {
-            setRiwayat(json.data);
-            if (json.data.length > 0) {
-                setTransaksi({
-                kode: `TRX-${id}`,
-                total_nilai: json.data[0].nominal,
-                status: json.data[0].status,
-                jenis_pelunasan: "tunai",
-                skema_pembayaran: json.data[0].jenis === "DP" ? "bertahap" : "penuh"
-                });
-            }
-            }
-        } catch (err) {
-            setPesan("Gagal memuat data pembayaran");
-        } finally {
-            setLoading(false);
-        }
-        };
-        ambilData();
-    }, [id_transaksi]);
-
-    const formatRupiah = (angka) => {
-        return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(angka);
-    };
-
-        const handleUnggahBukti = async (e) => {
-    e.preventDefault();
-    if (!buktiFile) return alert("Pilih file bukti terlebih dahulu");
-
-    const pembayaranTertunda = riwayat.find(r => 
-        r.status === "tertunda" || r.status === "menunggu_verifikasi"
-    );
-
-    if (!pembayaranTertunda) {
-        return alert("Semua pembayaran sudah terverifikasi. Tidak perlu upload bukti lagi.");
+  const muatData = useCallback(async () => {
+    if (!idTransaksi) {
+      setGalat("ID transaksi tidak ditemukan. Buka pembayaran dari halaman pemesanan.");
+      setMemuat(false);
+      return;
     }
-
+    setMemuat(true);
+    setGalat("");
     try {
-        const res = await fetch(`${API_URL}/pembayaran/${pembayaranTertunda.id_pembayaran}/bukti`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bukti_tautan: `https://storage.supabase.co/${buktiFile.name}` })
+      const [hasilTransaksi, hasilRiwayat] = await Promise.all([
+        apiRequest(`/transaksi/${idTransaksi}`),
+        apiRequest(`/pembayaran/transaksi/${idTransaksi}`),
+      ]);
+      setTransaksi(hasilTransaksi.data);
+      setRiwayat(hasilRiwayat.data || []);
+    } catch (error) {
+      setGalat(error.message);
+    } finally {
+      setMemuat(false);
+    }
+  }, [idTransaksi]);
+
+  useEffect(() => { muatData(); }, [muatData]);
+
+  const tagihan = useMemo(() => tentukanTagihan(transaksi, riwayat), [transaksi, riwayat]);
+
+  async function kirimPembayaran(event) {
+    event.preventDefault();
+    if (!tagihan || mengirim) return;
+    if (metode === "transfer_bank" && !bukti) {
+      setGalat("Pilih bukti transfer terlebih dahulu.");
+      return;
+    }
+    setMengirim(true);
+    setGalat("");
+    setPesan("");
+    try {
+      const hasil = await apiRequest("/pembayaran", {
+        method: "POST",
+        body: JSON.stringify({
+          id_transaksi: Number(idTransaksi),
+          jenis: tagihan.jenis,
+          metode,
+          nominal: tagihan.nominal,
+          batas_bayar: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+        }),
+      });
+      if (metode === "transfer_bank") {
+        const formData = new FormData();
+        formData.append("bukti", bukti);
+        await apiRequest(`/pembayaran/${hasil.data.id_pembayaran}/bukti`, {
+          method: "PATCH", body: formData,
         });
-        const json = await res.json();
-        if (json.success) {
-        alert("Bukti berhasil diunggah! Menunggu verifikasi admin.");
-        setPesan("Bukti berhasil diunggah");
-        setBuktiFile(null);
-        // Refresh data
-        window.location.reload();
-        } else {
-        alert(json.message);
-        }
-    } catch (err) {
-        alert("Gagal mengunggah bukti");
+      }
+      setBukti(null);
+      setPesan(metode === "transfer_bank"
+        ? "Bukti pembayaran berhasil dikirim dan menunggu verifikasi admin."
+        : "Pembayaran tunai tercatat dan menunggu verifikasi petugas.");
+      await muatData();
+    } catch (error) {
+      setGalat(error.message);
+    } finally {
+      setMengirim(false);
     }
-    };
+  }
 
-    if (loading) return <div className="pembayaran-container"><p>Memuat...</p></div>;
+  if (memuat) return <div className="pembayaran-container"><p>Memuat data pembayaran...</p></div>;
 
-    return (
-        <div className="pembayaran-container">
-        <div className="pembayaran-banner">
-            <h1 className="pembayaran-title">Pembayaran Transaksi</h1>
-            <p className="pembayaran-subtitle">Kelola pembayaran, unggah bukti transfer, dan pantau status transaksi Anda.</p>
-        </div>
+  return (
+    <main className="pembayaran-container">
+      <header className="pembayaran-banner">
+        <h1 className="pembayaran-title">Pembayaran Transaksi</h1>
+        <p className="pembayaran-subtitle">Lihat tagihan, kirim bukti transfer, dan pantau verifikasi pembayaran.</p>
+      </header>
+      {galat && <p className="pesan-info" role="alert">{galat}</p>}
+      {pesan && <p className="pesan-info" role="status">{pesan}</p>}
 
-        {pesan && <div className="pesan-info">{pesan}</div>}
+      {transaksi && (
+        <section className="pembayaran-card">
+          <h2>Ringkasan Transaksi</h2>
+          <div className="info-row"><span>Kode transaksi</span><strong>{transaksi.kode}</strong></div>
+          <div className="info-row"><span>Properti</span><strong>{transaksi.nama_properti}</strong></div>
+          <div className="info-row"><span>Total transaksi</span><strong>{formatRupiah(transaksi.total_nilai)}</strong></div>
+          <div className="info-row"><span>Jenis pembelian</span><strong>{transaksi.jenis_pelunasan === "kpr" ? "KPR" : `Tunai ${transaksi.skema_pembayaran || ""}`}</strong></div>
+          <div className="info-row"><span>Status transaksi</span><strong>{transaksi.status.replaceAll("_", " ")}</strong></div>
+        </section>
+      )}
 
-        {transaksi && (
-            <div className="pembayaran-grid">
-            <div className="pembayaran-card">
-                <div className="card-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="2" y="5" width="20" height="14" rx="2" />
-                    <line x1="2" y1="10" x2="22" y2="10" />
-                </svg>
-                </div>
-                <h2>Ringkasan Transaksi</h2>
-                <div className="info-row"><span>Kode Transaksi</span><strong>{transaksi.kode}</strong></div>
-                <div className="info-row"><span>Total Nilai</span><strong className="harga-utama">{formatRupiah(transaksi.total_nilai)}</strong></div>
-                <div className="info-row"><span>Skema</span><strong>{transaksi.jenis_pelunasan} - {transaksi.skema_pembayaran}</strong></div>
-                <div className="info-row"><span>Status</span><span className={`status-badge status-${transaksi.status}`}>{transaksi.status?.replace('_', ' ')}</span></div>
-            </div>
-
-            <div className="pembayaran-card">
-                <div className="card-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
-                </div>
-                <h2>Instruksi Pembayaran</h2>
-                <p className="instruksi-teks">
-                Silakan transfer ke rekening resmi Rumah Karsa atau serahkan tunai kepada agen.
-                <br /><br />
-                <strong>Bank BCA</strong>
-                No. Rek: 123-456-7890
-                a.n. PT Rumah Karsa Properti
-                </p>
-
-                <form onSubmit={handleUnggahBukti} className="form-unggah">
-                <label htmlFor="bukti-transfer">Unggah Bukti Transfer</label>
-                <input 
-                    id="bukti-transfer"
-                    type="file" 
-                    accept="image/*,application/pdf"
-                    onChange={(e) => setBuktiFile(e.target.files[0])}
-                    required
+      {tagihan && tagihan.nominal > 0 ? (
+        <section className="pembayaran-card">
+          <h2>Tagihan Berikutnya</h2>
+          <p className="harga-utama">{formatRupiah(tagihan.nominal)}</p>
+          <p>Jenis pembayaran: {tagihan.jenis.replaceAll("_", " ")}</p>
+          <p>Transfer dilakukan ke rekening resmi yang dikonfirmasi admin. Pembayaran tunai diserahkan langsung kepada agen atau penjual dan harus mendapat kuitansi.</p>
+          <form onSubmit={kirimPembayaran} className="form-unggah">
+            <label htmlFor="metode-pembayaran">Metode pembayaran</label>
+            <select id="metode-pembayaran" value={metode} onChange={(event) => setMetode(event.target.value)}>
+              <option value="transfer_bank">Transfer bank</option>
+              <option value="tunai">Tunai kepada agen/penjual</option>
+            </select>
+            {metode === "transfer_bank" && (
+              <>
+                <label htmlFor="bukti-transfer">Bukti transfer (JPG, PNG, PDF; maksimal 5 MB)</label>
+                <input
+                  id="bukti-transfer" type="file"
+                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                  onChange={(event) => setBukti(event.target.files?.[0] || null)}
                 />
-                <button type="submit" className="btn-primary">Kirim Bukti</button>
-                </form>
-            </div>
-            </div>
-        )}
-
-        <div className="pembayaran-card riwayat-card">
-            <div className="card-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-            </svg>
-            </div>
-            <h2>Riwayat Pembayaran</h2>
-            {riwayat.length === 0 ? (
-            <p className="teks-kosong">Belum ada riwayat pembayaran.</p>
-            ) : (
-            <div className="tabel-responsive">
-                <table>
-                <thead>
-                    <tr>
-                    <th>Jenis</th>
-                    <th>Metode</th>
-                    <th>Nominal</th>
-                    <th>Status</th>
-                    <th>Tanggal Bayar</th>
-                    <th>No. Kuitansi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {riwayat.map((item) => (
-                    <tr key={item.id_pembayaran}>
-                        <td>{item.jenis}</td>
-                        <td>{item.metode === "transfer_bank" ? "Transfer Bank" : "Tunai"}</td>
-                        <td>{formatRupiah(item.nominal)}</td>
-                        <td><span className={`status-badge status-${item.status}`}>{item.status?.replace('_', ' ')}</span></td>
-                        <td>{item.tanggal_bayar ? new Date(item.tanggal_bayar).toLocaleString('id-ID') : "-"}</td>
-                        <td>{item.no_kuitansi || "-"}</td>
-                    </tr>
-                    ))}
-                </tbody>
-                </table>
-            </div>
+              </>
             )}
-        </div>
-        </div>
-    );
-    }
+            <button type="submit" className="btn-primary" disabled={mengirim}>
+              {mengirim ? "Mengirim..." : "Kirim Pembayaran"}
+            </button>
+          </form>
+        </section>
+      ) : transaksi && (
+        <section className="pembayaran-card">
+          <h2>Belum Ada Tagihan Pembayaran</h2>
+          <p>{transaksi.status === "dp_dibayar"
+            ? "DP sudah diterima. Admin perlu mencatat tahap berikutnya sesuai jenis transaksi."
+            : transaksi.status === "menunggu_kpr"
+              ? "Pengajuan KPR sedang diproses bank. Pembayaran pencairan dicatat setelah bank menyetujui dan dana diterima penjual."
+              : transaksi.status === "kpr_ditolak"
+                ? "Bank menolak pengajuan KPR. Tindak lanjut dilakukan bersama agen sesuai kesepakatan."
+                : "Tidak ada tagihan yang dapat dibayar pada status transaksi saat ini."}</p>
+        </section>
+      )}
+
+      <section className="pembayaran-card riwayat-card">
+        <h2>Riwayat Pembayaran</h2>
+        {riwayat.length === 0 ? <p className="teks-kosong">Belum ada riwayat pembayaran.</p> : (
+          <div className="tabel-responsive">
+            <table>
+              <thead><tr><th>Jenis</th><th>Metode</th><th>Nominal</th><th>Status</th><th>Tanggal</th><th>Kuitansi</th></tr></thead>
+              <tbody>{riwayat.map((item) => (
+                <tr key={item.id_pembayaran}>
+                  <td>{item.jenis}</td>
+                  <td>{item.metode === "transfer_bank" ? "Transfer bank" : "Tunai"}</td>
+                  <td>{formatRupiah(item.nominal)}</td>
+                  <td>{item.status.replaceAll("_", " ")}</td>
+                  <td>{formatTanggal(item.tanggal_bayar || item.dibuat_pada)}</td>
+                  <td>{item.no_kuitansi || "-"}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <Link to="/properti">Kembali ke katalog properti</Link>
+    </main>
+  );
+}
