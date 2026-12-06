@@ -42,15 +42,11 @@ function App() {
         <ScrollToTop />
 
         <Routes>
-          {/* Route Publik */}
           <Route path="/" element={<Home />} />
           <Route path="/properti" element={<Properti />} />
           <Route path="/masuk" element={<Masuk />} />
           <Route path="/daftar" element={<Daftar />} />
-          <Route path="/pembayaran" element={<Pembayaran />} />
-          <Route path="/pembayaran/:id_transaksi" element={<Pembayaran />} />
 
-          {/* Route Pelanggan */}
           <Route
             path="/pemesanan/:id_properti"
             element={
@@ -59,8 +55,15 @@ function App() {
               </RuteTerlindungi>
             }
           />
+          <Route
+            path="/pembayaran/:id_transaksi"
+            element={
+              <RuteTerlindungi>
+                <Pembayaran />
+              </RuteTerlindungi>
+            }
+          />
 
-          {/* Route Admin dan Agen */}
           <Route
             path="/admin"
             element={
@@ -74,8 +77,6 @@ function App() {
             <Route path="kpr" element={<AdminKpr />} />
             <Route path="pembayaran" element={<VerifikasiPembayaran />} />
             <Route path="verifikasi" element={<Navigate to="/admin/pembayaran" replace />} />
-
-            {/* Kelola Properti khusus admin */}
             <Route
               path="properti"
               element={

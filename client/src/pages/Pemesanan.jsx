@@ -20,8 +20,8 @@ export default function Pemesanan() {
   const [galat, setGalat] = useState("");
 
   const [daftarBank, setDaftarBank] = useState([]);
-  const [jenis, setJenis] = useState(""); 
-  const [skema, setSkema] = useState(""); 
+  const [jenis, setJenis] = useState("");
+  const [skema, setSkema] = useState("");
   const [dpPersen, setDpPersen] = useState("");
   const [idBank, setIdBank] = useState("");
   const [tenor, setTenor] = useState("");
@@ -53,7 +53,7 @@ export default function Pemesanan() {
 
   useEffect(() => {
     let dibatalkan = false;
-      ambilDaftarBank()
+    ambilDaftarBank()
       .then((data) => {
         if (!dibatalkan) setDaftarBank(data);
       })
@@ -64,17 +64,50 @@ export default function Pemesanan() {
   }, []);
 
   if (sedangMuat) {
-    return <main className="pemesanan"><p>Memuat data properti...</p></main>;
+    return (
+      <main className="pemesanan">
+        <p>Memuat data properti...</p>
+      </main>
+    );
   }
 
   if (galat) {
-    return <main className="pemesanan"><p className="pemesanan-galat">{galat}</p></main>;
+    return (
+      <main className="pemesanan">
+        <p className="pemesanan-galat">{galat}</p>
+      </main>
+    );
   }
 
   if (!properti) {
     return (
       <main className="pemesanan">
         <h1>Properti tidak ditemukan</h1>
+        <Link to="/">Kembali ke beranda</Link>
+      </main>
+    );
+  }
+
+  if (hasil) {
+    return (
+      <main className="pemesanan">
+        <h1>Pemesanan berhasil dibuat</h1>
+        <section className="pemesanan-ringkasan">
+          <h3>{properti.nama}</h3>
+          <p>
+            Kode transaksi:{" "}
+            <strong className="pemesanan-kode">{hasil.kode}</strong>
+          </p>
+          <p>Total nilai: {formatRupiah(Number(hasil.total_nilai))}</p>
+          <p>Status: {hasil.status.replace(/_/g, " ")}</p>
+        </section>
+        <p>Langkah berikutnya: pilih metode dan unggah bukti pembayaran.</p>
+        <Link
+          to={`/pembayaran/${hasil.id_transaksi}`}
+          className="pemesanan-tombol pemesanan-tombol-tautan"
+        >
+          Lanjut ke Pembayaran
+        </Link>
         <Link to="/">Kembali ke beranda</Link>
       </main>
     );
@@ -98,27 +131,6 @@ export default function Pemesanan() {
           Properti ini sedang {properti.status_ketersediaan} dan belum bisa dipesan.
         </p>
         <Link to="/">Kembali ke beranda</Link>
-      </main>
-    );
-  }
-
-  if (hasil) {
-    return (
-      <main className="pemesanan">
-        <h1>Pemesanan berhasil dibuat</h1>
-        <section className="pemesanan-ringkasan">
-          <h3>{properti.nama}</h3>
-          <p>
-            Kode transaksi:{" "}
-            <strong className="pemesanan-kode">{hasil.kode}</strong>
-          </p>
-          <p>Total nilai: {formatRupiah(Number(hasil.total_nilai))}</p>
-          <p>Status: {hasil.status.replace(/_/g, " ")}</p>
-        </section>
-        <p>Langkah berikutnya adalah pembayaran (halaman pembayaran menyusul).</p>
-        <Link to="/" className="pemesanan-tombol pemesanan-tombol-tautan">
-          Kembali ke beranda
-        </Link>
       </main>
     );
   }
@@ -169,7 +181,7 @@ export default function Pemesanan() {
         badan,
         token,
       });
-      setHasil(data);
+      setHasil(data?.data ?? data);
     } catch (e) {
       setGalatKirim(
         e.status === 401 ? "Sesi Anda berakhir. Silakan masuk lagi." : e.message
@@ -272,7 +284,9 @@ export default function Pemesanan() {
             value={dpPersen}
             onChange={ubahDp}
           />
-          <small>Isi {DP_MIN} sampai {DP_MAKS}.</small>
+          <small>
+            Isi {DP_MIN} sampai {DP_MAKS}.
+          </small>
           {dpOk && <p>DP: {formatRupiah(dpRupiah)}</p>}
         </div>
       )}
@@ -295,7 +309,9 @@ export default function Pemesanan() {
         <section className="pemesanan-ringkasan">
           <h3>Simulasi KPR</h3>
           <p>Pokok pinjaman: {formatRupiah(simulasiKpr.pokok)}</p>
-          <p>Cicilan per bulan: <strong>{formatRupiah(simulasiKpr.cicilanPerBulan)}</strong></p>
+          <p>
+            Cicilan per bulan: <strong>{formatRupiah(simulasiKpr.cicilanPerBulan)}</strong>
+          </p>
           <p>Total pembayaran: {formatRupiah(simulasiKpr.totalPembayaran)}</p>
           <p>Total bunga: {formatRupiah(simulasiKpr.totalBunga)}</p>
           <small>
@@ -306,9 +322,18 @@ export default function Pemesanan() {
       )}
 
       {!badan && jenis && <p className="pemesanan-petunjuk">{galatBody}</p>}
-      {galatKirim && <p className="pemesanan-galat" role="alert">{galatKirim}</p>}
+      {galatKirim && (
+        <p className="pemesanan-galat" role="alert">
+          {galatKirim}
+        </p>
+      )}
 
-      <button type="button" className="pemesanan-tombol" onClick={kirimPemesanan} disabled={!badan || sedangKirim}>
+      <button
+        type="button"
+        className="pemesanan-tombol"
+        onClick={kirimPemesanan}
+        disabled={!badan || sedangKirim}
+      >
         {sedangKirim ? "Mengirim..." : "Buat Pemesanan"}
       </button>
     </main>
