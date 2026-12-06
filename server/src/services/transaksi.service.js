@@ -91,7 +91,7 @@ export async function buatTransaksi(idPengguna, body) {
     if (properti.status_ketersediaan !== "tersedia") {
       throw galat(409, "Properti tidak tersedia");
     }
-    
+
     const resAktif = await client.query(
       `SELECT 1 FROM transaksi
        WHERE id_properti = $1 AND status <> 'dibatalkan'
@@ -152,12 +152,11 @@ export async function buatTransaksi(idPengguna, body) {
 }
 
 export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas, catatan = null, clientOpsional = null) {
-
   if (!Object.hasOwn(TRANSISI, statusBaru)) {
     throw galat(400, "Status baru tidak dikenal");
   }
 
-  const client = clientOpsional || await pool.connect();
+  const client = clientOpsional || (await pool.connect());
   const harusReleaseClient = !clientOpsional;
 
   try {
@@ -172,6 +171,17 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
 
     const alasan = alasanDitolak(trx, statusBaru);
     if (alasan) throw galat(409, alasan);
+
+    if (statusBaru === "lunas") {
+      const resTotal = await client.query(
+        `SELECT COALESCE(SUM(nominal), 0) AS total_berhasil
+         FROM pembayaran WHERE id_transaksi = $1 AND status = 'berhasil'`,
+        [idTransaksi]
+      );
+      if (Number(resTotal.rows[0].total_berhasil) < Number(trx.total_nilai)) {
+        throw galat(409, "Transaksi belum bisa lunas karena pembayaran berhasil belum memenuhi total nilai");
+      }
+    }
 
     let transaksiBaru;
     const statusKpr = STATUS_KPR[statusBaru];
