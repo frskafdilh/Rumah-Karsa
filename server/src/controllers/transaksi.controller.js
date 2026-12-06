@@ -34,6 +34,16 @@ export async function perbaruiStatus(req, res) {
       return res.status(400).json({ success: false, message: "status_baru wajib diisi" });
     }
 
+    if (
+      catatan !== undefined && catatan !== null &&
+      (typeof catatan !== "string" || catatan.length > 255)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "catatan harus berupa teks maksimal 255 karakter",
+      });
+    }
+
     const data = await transaksiService.perbaruiStatusTransaksi(
       idTransaksi,
       status_baru,
@@ -50,6 +60,24 @@ export async function perbaruiStatus(req, res) {
     const status = err.status || 500;
     if (status === 500) console.error(err);
 
+    res.status(status).json({
+      success: false,
+      message: status === 500 ? "Terjadi kesalahan pada server" : err.message,
+    });
+  }
+}
+
+export async function daftarTransaksi(req, res) {
+  try {
+    const data = await transaksiService.daftarTransaksi(req.query);
+    res.status(200).json({
+      success: true,
+      message: "Daftar transaksi berhasil diambil",
+      data,
+    });
+  } catch (err) {
+    const status = err.status || 500;
+    if (status === 500) console.error(err);
     res.status(status).json({
       success: false,
       message: status === 500 ? "Terjadi kesalahan pada server" : err.message,

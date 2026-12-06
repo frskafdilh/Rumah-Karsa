@@ -28,6 +28,23 @@ const STATUS_KPR = {
   kpr_ditolak: "ditolak",
 };
 
+function alasanDitolak(trx, tujuan) {
+  if (!TRANSISI[trx.status].includes(tujuan)) {
+    return `Status tidak boleh pindah dari ${trx.status} ke ${tujuan}`;
+  }
+  if (tujuan === "menunggu_pelunasan" && trx.skema_pembayaran !== "bertahap") {
+    return "Status ini hanya untuk tunai bertahap";
+  }
+  if (STATUS_KPR[tujuan] && trx.jenis_pelunasan !== "kpr") {
+    return "Status ini hanya untuk transaksi KPR";
+  }
+  return null;
+}
+
+function hitungTransisiTersedia(trx) {
+  return Object.keys(TRANSISI).filter((tujuan) => alasanDitolak(trx, tujuan) === null);
+}
+
 export async function buatTransaksi(idPengguna, body) {
   const { id_properti, jenis_pelunasan, skema_pembayaran, id_bank } = body;
   const dpPersen =
@@ -152,16 +169,8 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
     const trx = resTrx.rows[0];
     if (!trx) throw galat(404, "Transaksi tidak ditemukan");
 
-    if (!TRANSISI[trx.status].includes(statusBaru)) {
-      throw galat(409, `Status tidak boleh pindah dari ${trx.status} ke ${statusBaru}`);
-    }
-
-    if (statusBaru === "menunggu_pelunasan" && trx.skema_pembayaran !== "bertahap") {
-      throw galat(409, "Status ini hanya untuk tunai bertahap");
-    }
-    if (STATUS_KPR[statusBaru] && trx.jenis_pelunasan !== "kpr") {
-      throw galat(409, "Status ini hanya untuk transaksi KPR");
-    }
+    const alasan = alasanDitolak(trx, statusBaru);
+    if (alasan) throw galat(409, alasan);
 
     let transaksiBaru;
     const statusKpr = STATUS_KPR[statusBaru];
@@ -215,4 +224,63 @@ export async function perbaruiStatusTransaksi(idTransaksi, statusBaru, idPetugas
   } finally {
     client.release();
   }
+}
+
+export async function daftarTransaksi({ status, jenis_pelunasan } = {}) {
+  if (status !== undefined && (typeof status !== "string" || !Object.hasOwn(TRANSISI, status))) {
+    throw galat(400, "Filter status tidak valid");
+  }
+  if (
+    jenis_pelunasan !== undefined &&
+    (typeof jenis_pelunasan !== "string" || !["tunai", "kpr"].includes(jenis_pelunasan))
+  ) {
+    throw galat(400, "Filter jenis_pelunasan tidak valid");
+  }
+
+  const kondisi = [];
+  const nilai = [];
+  if (status !== undefined) {
+    nilai.push(status);
+    kondisi.push(`t.status = $${nilai.length}`);
+  }
+  if (jenis_pelunasan !== undefined) {
+    nilai.push(jenis_pelunasan);
+    kondisi.push(`t.jenis_pelunasan = $${nilai.length}`);
+  }
+  const where = kondisi.length ? `WHERE ${kondisi.join(" AND ")}` : "";
+
+  const res = await pool.query(
+    `SELECT t.id_transaksi, t.kode, t.tanggal_transaksi, t.status, t.jenis_pelunasan,
+            t.skema_pembayaran, t.dp_persen, t.total_nilai, t.status_kpr, t.catatan_kpr,
+            t.tanggal_pengajuan_kpr, t.tanggal_keputusan_kpr,
+            p.id_pengguna, p.nama AS nama_pelanggan, p.email AS email_pelanggan,
+            pr.id_properti, pr.nama AS nama_properti,
+            b.id_bank, b.nama_bank
+     FROM transaksi t
+     JOIN pengguna p ON p.id_pengguna = t.id_pengguna
+     JOIN properti pr ON pr.id_properti = t.id_properti
+     LEFT JOIN bank b ON b.id_bank = t.id_bank
+     ${where}
+     ORDER BY t.tanggal_transaksi DESC, t.id_transaksi DESC`,
+    nilai
+  );
+
+  return res.rows.map((r) => ({
+    id_transaksi: r.id_transaksi,
+    kode: r.kode,
+    tanggal_transaksi: r.tanggal_transaksi,
+    status: r.status,
+    jenis_pelunasan: r.jenis_pelunasan,
+    skema_pembayaran: r.skema_pembayaran,
+    dp_persen: r.dp_persen,
+    total_nilai: r.total_nilai,
+    status_kpr: r.status_kpr,
+    catatan_kpr: r.catatan_kpr,
+    tanggal_pengajuan_kpr: r.tanggal_pengajuan_kpr,
+    tanggal_keputusan_kpr: r.tanggal_keputusan_kpr,
+    pelanggan: { id_pengguna: r.id_pengguna, nama: r.nama_pelanggan, email: r.email_pelanggan },
+    properti: { id_properti: r.id_properti, nama: r.nama_properti },
+    bank: r.id_bank ? { id_bank: r.id_bank, nama_bank: r.nama_bank } : null,
+    transisi_tersedia: hitungTransisiTersedia(r),
+  }));
 }

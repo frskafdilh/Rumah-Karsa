@@ -1,0 +1,10 @@
+.kpr-filter { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.kpr-galat { color: #b42318; background: #fee4e2; padding: 8px 12px; border-radius: 6px; }
+.kpr-konfirmasi { border: 1px solid #d0d5dd; border-radius: 8px; padding: 12px; margin: 12px 0; background: #fff; }
+.kpr-konfirmasi input { width: 100%; max-width: 420px; padding: 6px 8px; }
+.kpr-peringatan { color: #b42318; }
+.kpr-konfirmasi-aksi { display: flex; gap: 8px; margin-top: 8px; }
+.kpr-gulir { overflow-x: auto; }
+.kpr-tabel { width: 100%; border-collapse: collapse; background: #fff; }
+.kpr-tabel th, .kpr-tabel td { padding: 8px 10px; border-bottom: 1px solid #eaecf0; text-align: left; vertical-align: top; }
+.kpr-tombol { display: flex; flex-direction: column; gap: 4px; }

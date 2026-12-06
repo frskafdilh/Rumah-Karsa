@@ -15,6 +15,7 @@
 | POST | /api/properti/:id/foto | Bunga | Upload atau mengganti foto utama properti ke Supabase Storage | Header `Authorization: Bearer <token>`, `multipart/form-data` dengan field `foto` (satu file JPG/JPEG, maksimal 5 MB) | 201 `{success, message, data: {id_foto_properti, id_properti, tautan}}`. Gagal: 400 input/file tidak valid, 401 belum login, 403 bukan admin, 404 properti tidak ditemukan, 500 kesalahan server |
 | POST | /api/transaksi | Sri | Buat transaksi (tunai penuh, tunai bertahap, atau KPR) | `id_properti`, `jenis_pelunasan`, `skema_pembayaran`, `dp_persen`, `id_bank` (detail di 1.1) | 201 + data transaksi (detail di 1.1) |
 | PATCH | /api/transaksi/:id/status | Sri | Ubah status transaksi sesuai aturan Bagian 5; status properti ikut berubah | `status_baru`, `catatan` (opsional) (detail di 1.2) | 200 + data transaksi terbaru (detail di 1.2) |
+| GET | /api/transaksi | Sri | Daftar transaksi untuk halaman admin, bisa difilter | Query opsional: `status`, `jenis_pelunasan` (detail di 1.3) | 200 `{success, message, data: [...]}` (detail di 1.3) |
 | POST | /api/pembayaran | Mei | Simpan pembayaran | | |
 | GET | /api/bank | Bunga | Daftar bank aktif untuk pilihan pembayaran KPR | - | 200 `{success, message, data: [{id_bank, nama_bank}]}`. Gagal: 500 kesalahan server |
 
@@ -196,6 +197,7 @@ Format response gagal selalu: `{ "success": false, "message": "..." }`.
 | --- | --- | --- |
 | 400 | `:id` bukan angka bulat positif | `ID transaksi tidak valid` |
 | 400 | `status_baru` kosong | `status_baru wajib diisi` |
+| 400 | `catatan` bukan teks atau lebih dari 255 karakter | `catatan harus berupa teks maksimal 255 karakter` |
 | 400 | `status_baru` bukan nilai di Bagian 3 | `Status baru tidak dikenal` |
 | 401 | Header Authorization kosong atau bukan Bearer | `Token tidak ada` |
 | 401 | Token salah atau kedaluwarsa | `Token tidak valid atau kedaluwarsa` |
@@ -266,6 +268,63 @@ Fungsi melempar error berstatus 400/404/409 (properti `err.status`) bila perpind
 - Saat `dibatalkan`, properti kembali `tersedia` hanya jika tidak ada transaksi lain di properti itu yang statusnya bukan `dibatalkan` (aturan lengkap di Bagian 5.1).
 - Properti dengan `aktif = false` tidak boleh dipesan (404).
 - Satu properti hanya boleh punya satu transaksi aktif, yaitu status selain `dibatalkan` (409).
+
+### 1.3 GET /api/transaksi (Sri)
+
+**Fungsi:** mengambil daftar transaksi beserta data pelanggan, properti, dan bank, untuk halaman admin (`/admin/kpr`). Setiap transaksi memuat `transisi_tersedia`, yaitu status tujuan yang boleh dipilih dari status sekarang. Daftar ini dihitung server dengan aturan yang sama seperti PATCH (Bagian 5.2 dan aturan jalur), jadi frontend tidak boleh membuat peta transisi sendiri.
+
+**Autentikasi:** `wajibMasuk` lalu `wajibPeran("admin", "agen")`. Header: `Authorization: Bearer <token>`.
+
+**Query (semua opsional):**
+
+| Parameter | Nilai | Keterangan |
+| --- | --- | --- |
+| `status` | salah satu nilai Bagian 3 | Hanya transaksi dengan status ini |
+| `jenis_pelunasan` | `tunai` atau `kpr` | Hanya transaksi dengan jenis ini |
+
+Urutan: `tanggal_transaksi` terbaru dulu. Belum ada paginasi (cukup untuk sekitar 50 data); akan ditambah bila data membesar.
+
+**Contoh: `GET /api/transaksi?jenis_pelunasan=kpr&status=menunggu_kpr`**
+
+```json
+{
+  "success": true,
+  "message": "Daftar transaksi berhasil diambil",
+  "data": [
+    {
+      "id_transaksi": 7,
+      "kode": "TRX-1796361472841",
+      "tanggal_transaksi": "2026-12-03T22:17:55.046Z",
+      "status": "menunggu_kpr",
+      "jenis_pelunasan": "kpr",
+      "skema_pembayaran": null,
+      "dp_persen": "20.00",
+      "total_nilai": "1250000000.00",
+      "status_kpr": "diajukan",
+      "catatan_kpr": null,
+      "tanggal_pengajuan_kpr": "2026-12-03T23:06:35.325Z",
+      "tanggal_keputusan_kpr": null,
+      "pelanggan": { "id_pengguna": 8, "nama": "Sri Pelanggan", "email": "sri.pelanggan@gmail.com" },
+      "properti": { "id_properti": 1, "nama": "Rumah Contoh" },
+      "bank": { "id_bank": 1, "nama_bank": "Bank Contoh" },
+      "transisi_tersedia": ["kpr_disetujui", "kpr_ditolak", "dibatalkan"]
+    }
+  ]
+}
+```
+
+`bank` bernilai `null` untuk transaksi tunai. Data pengguna hanya `id_pengguna`, `nama`, dan `email`; kolom `kata_sandi_hash` tidak pernah dikirim.
+
+**Response gagal:**
+
+| Status | Kondisi | Pesan |
+| --- | --- | --- |
+| 400 | `status` bukan nilai Bagian 3 (atau dikirim lebih dari satu) | `Filter status tidak valid` |
+| 400 | `jenis_pelunasan` bukan `tunai`/`kpr` | `Filter jenis_pelunasan tidak valid` |
+| 401 | Header Authorization kosong atau bukan Bearer | `Token tidak ada` |
+| 401 | Token salah atau kedaluwarsa | `Token tidak valid atau kedaluwarsa` |
+| 403 | Peran bukan admin atau agen | `Tidak punya hak akses` |
+| 500 | Kesalahan server | `Terjadi kesalahan pada server` |
 
 ## 2. Nilai Status Properti (diisi: Bunga)
 
