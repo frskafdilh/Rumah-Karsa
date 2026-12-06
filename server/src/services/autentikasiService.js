@@ -18,12 +18,21 @@ function buatToken(id_pengguna, peran) {
 export async function daftarPengguna({ nama, email, kata_sandi }) {
   const emailBersih = email.trim().toLowerCase();
 
-  const ada = await pool.query("SELECT 1 FROM pengguna WHERE email = $1", [emailBersih]);
-  if (ada.rowCount > 0) throw new GalatAplikasi(409, "Email sudah terdaftar");
+  const ada = await pool.query("SELECT 1 FROM pengguna WHERE email = $1", [
+    emailBersih,
+  ]);
 
-  // Pendaftaran publik selalu menjadi pelanggan.
-  const peran = await pool.query("SELECT id_peran FROM peran WHERE nama_peran = 'pelanggan'");
-  if (peran.rowCount === 0) throw new GalatAplikasi(500, "Peran pelanggan belum ada");
+  if (ada.rowCount > 0) {
+    throw new GalatAplikasi(409, "Email sudah terdaftar");
+  }
+
+  const peran = await pool.query(
+    "SELECT id_peran FROM peran WHERE nama_peran = 'pelanggan'"
+  );
+
+  if (peran.rowCount === 0) {
+    throw new GalatAplikasi(500, "Peran pelanggan belum ada");
+  }
 
   const hash = await bcrypt.hash(kata_sandi, 10);
 
@@ -34,13 +43,18 @@ export async function daftarPengguna({ nama, email, kata_sandi }) {
        RETURNING id_pengguna, nama, email`,
       [nama.trim(), emailBersih, hash, peran.rows[0].id_peran]
     );
+
     const p = hasil.rows[0];
+
     return {
       token: buatToken(p.id_pengguna, "pelanggan"),
       pengguna: { ...p, peran: "pelanggan" },
     };
   } catch (err) {
-    if (err.code === "23505") throw new GalatAplikasi(409, "Email sudah terdaftar");
+    if (err.code === "23505") {
+      throw new GalatAplikasi(409, "Email sudah terdaftar");
+    }
+
     throw err;
   }
 }
@@ -53,14 +67,26 @@ export async function masukPengguna({ email, kata_sandi }) {
      WHERE p.email = $1`,
     [email.trim().toLowerCase()]
   );
+
   const p = hasil.rows[0];
 
-  // Pesan sama untuk email salah dan sandi salah.
   const cocok = p && (await bcrypt.compare(kata_sandi, p.kata_sandi_hash));
-  if (!cocok) throw new GalatAplikasi(401, "Email atau kata sandi salah");
+
+  if (!cocok) {
+    throw new GalatAplikasi(401, "Email atau kata sandi salah");
+  }
+
+  if (!["admin", "pelanggan"].includes(p.nama_peran)) {
+    throw new GalatAplikasi(403, "Akun Agen tidak memiliki akses login.");
+  }
 
   return {
     token: buatToken(p.id_pengguna, p.nama_peran),
-    pengguna: { id_pengguna: p.id_pengguna, nama: p.nama, email: p.email, peran: p.nama_peran },
+    pengguna: {
+      id_pengguna: p.id_pengguna,
+      nama: p.nama,
+      email: p.email,
+      peran: p.nama_peran,
+    },
   };
 }

@@ -1,117 +1,67 @@
 .daftar-halaman {
   min-height: 100vh;
+  min-height: 100svh;
   background-color: var(--cream);
   position: relative;
   overflow: hidden;
-  padding: 20px;
-}
-
-.daftar-daun-kiri {
-  position: absolute;
-  top: -50px;
-  left: -50px;
-  width: 300px;
-  height: 300px;
-  opacity: 0.15;
-  pointer-events: none;
-  color: #8FA87A;
-}
-
-.daftar-daun-kanan {
-  position: absolute;
-  top: -30px;
-  right: -30px;
-  width: 280px;
-  height: 280px;
-  opacity: 0.2;
-  pointer-events: none;
-  color: #8FA87A;
-}
-
-.daftar-navigasi {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 60px;
-  position: relative;
-  z-index: 10;
-}
-
-.daftar-nav-logo {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--navy);
-}
-
-.daftar-nav-menu {
-  display: flex;
-  align-items: center;
-  gap: 40px;
-  list-style: none;
-}
-
-.daftar-nav-menu a {
-  color: var(--navy);
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.daftar-nav-menu a:hover {
-  color: var(--caramel);
-}
-
-.daftar-nav-tombol {
-  background-color: var(--caramel);
-  color: #ffffff;
-  padding: 12px 28px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: background-color 0.2s;
-}
-
-.daftar-nav-tombol:hover {
-  background-color: var(--brown);
-}
-
-.daftar-konten {
+  padding: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px 60px 40px;
+}
+
+.daftar-daun {
+  position: absolute;
+  pointer-events: none;
+  color: #8FA87A;
+  opacity: 0.15;
+  stroke-width: 1.5;
+}
+
+.daftar-daun-kiri {
+  top: -65px;
+  left: -65px;
+  width: 250px;
+  height: 250px;
+  transform: rotate(-25deg);
+}
+
+.daftar-daun-kanan {
+  top: -55px;
+  right: -55px;
+  width: 240px;
+  height: 240px;
+  transform: rotate(25deg);
+}
+
+.daftar-main {
+  width: 100%;
+  max-width: 1120px;
   position: relative;
-  z-index: 5;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
 }
 
 .daftar-kotak {
-  max-width: 1200px;
   width: 100%;
+  min-height: 660px;
   background-color: #ffffff;
   border-radius: 28px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 20px 55px rgba(20, 42, 57, 0.09);
   display: flex;
   overflow: hidden;
-  min-height: 640px;
 }
 
 .daftar-kiri {
-  width: 55%;
+  width: 53%;
+  min-height: 660px;
   position: relative;
   background-color: var(--navy);
   color: #ffffff;
-  padding: 48px;
+  padding: 38px 42px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 640px;
 }
 
 .daftar-kiri-gambar {
@@ -120,200 +70,269 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.85;
+  opacity: 0.78;
 }
 
 .daftar-kiri-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(30, 58, 95, 0.3) 0%, rgba(30, 58, 95, 0.6) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(19, 48, 67, 0.35) 0%,
+    rgba(19, 48, 67, 0.88) 100%
+  );
 }
 
 .daftar-kiri-isi {
   position: relative;
   z-index: 2;
+  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 100%;
 }
 
-.daftar-logo {
+.daftar-kiri-brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 28px;
+  font-size: 21px;
   font-weight: 700;
+}
+
+.daftar-kiri-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 5px;
+}
+
+.daftar-kiri-teks {
+  margin-top: auto;
+  margin-bottom: 28px;
+}
+
+.daftar-eyebrow {
+  font-size: 13px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  color: #E8C49F;
 }
 
 .daftar-judul-utama {
-  font-size: 42px;
+  font-size: clamp(30px, 3.2vw, 40px);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.17;
   margin-bottom: 16px;
-  max-width: 500px;
+  max-width: 470px;
 }
 
 .daftar-subjudul {
-  font-size: 16px;
+  font-size: 15px;
   opacity: 0.95;
-  max-width: 420px;
-  line-height: 1.5;
+  max-width: 430px;
+  line-height: 1.7;
 }
 
 .daftar-badge {
   display: flex;
   align-items: center;
-  gap: 24px;
-  background-color: rgba(255, 255, 255, 0.08);
+  justify-content: space-between;
+  gap: 12px;
+  background-color: rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 16px;
-  padding: 16px 24px;
-  width: fit-content;
+  border-radius: 14px;
+  padding: 15px 16px;
 }
 
 .daftar-badge-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .daftar-badge-pemisah {
   width: 1px;
-  height: 24px;
+  height: 22px;
   background-color: rgba(255, 255, 255, 0.3);
 }
 
 .daftar-kanan {
-  width: 45%;
-  padding: 48px 56px;
+  width: 47%;
+  padding: 42px 48px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
   position: relative;
 }
 
+.daftar-form-konten {
+  width: 100%;
+  max-width: 430px;
+  position: relative;
+  z-index: 2;
+}
+
 .daftar-daun-kanan-kecil {
   position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 100px;
-  height: 100px;
-  opacity: 0.25;
+  top: 24px;
+  right: 24px;
+  width: 76px;
+  height: 76px;
+  opacity: 0.2;
   color: #8FA87A;
+  stroke-width: 1.5;
   pointer-events: none;
 }
 
 .daftar-salam {
+  display: inline-flex;
   background-color: #B8C9A3;
   color: var(--navy);
-  padding: 8px 20px;
+  padding: 9px 21px;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 500;
-  width: fit-content;
-  margin-bottom: 16px;
-}
-
-.daftar-judul {
-  font-size: 52px;
-  font-weight: 700;
-  color: var(--navy);
-  margin-bottom: 4px;
-  line-height: 1;
-}
-
-.daftar-garis {
-  width: 80px;
-  height: 5px;
-  background-color: var(--caramel);
-  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
   margin-bottom: 20px;
 }
 
+.daftar-judul {
+  font-size: clamp(36px, 4vw, 46px);
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0;
+  line-height: 1.1;
+}
+
+.daftar-garis {
+  width: 76px;
+  height: 5px;
+  background-color: var(--caramel);
+  border-radius: 999px;
+  margin-top: 9px;
+  margin-bottom: 18px;
+}
+
 .daftar-deskripsi {
-  color: #4B5563;
-  font-size: 16px;
-  margin-bottom: 32px;
-  line-height: 1.5;
+  color: #59636D;
+  font-size: 14px;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+
+.daftar-info-peran {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #63764F;
+  background-color: #F1F5EC;
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 15px;
 }
 
 .daftar-galat {
   background-color: #FEF2F2;
   border: 1px solid #FECACA;
   color: #B91C1C;
-  padding: 12px 16px;
-  border-radius: 12px;
-  font-size: 14px;
-  margin-bottom: 16px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-bottom: 14px;
 }
 
 .daftar-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .daftar-input-kotak {
   position: relative;
+  width: 100%;
 }
 
 .daftar-input {
+  box-sizing: border-box;
   width: 100%;
-  padding: 16px 16px 16px 52px;
+  height: 52px;
+  padding: 0 48px;
   border: 1px solid #E5E7EB;
   border-radius: 12px;
-  font-size: 15px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--navy);
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
   background-color: #ffffff;
 }
 
 .daftar-input:focus {
   border-color: var(--caramel);
+  box-shadow: 0 0 0 3px rgba(207, 158, 116, 0.13);
 }
 
 .daftar-input::placeholder {
-  color: #9CA3AF;
+  color: #A0A7B0;
 }
 
 .daftar-ikon-kiri {
   position: absolute;
-  left: 18px;
+  left: 16px;
   top: 50%;
   transform: translateY(-50%);
   color: #9CA3AF;
+  pointer-events: none;
 }
 
 .daftar-ikon-kanan {
   position: absolute;
-  right: 18px;
+  right: 15px;
   top: 50%;
   transform: translateY(-50%);
   color: #9CA3AF;
   background: none;
   border: none;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 
+.daftar-ikon-kanan:hover {
+  color: var(--navy);
+}
+
 .daftar-tombol-utama {
+  width: 100%;
+  height: 54px;
   background-color: var(--caramel);
   color: #ffffff;
-  padding: 16px;
+  padding: 0 16px;
   border: none;
   border-radius: 12px;
-  font-size: 17px;
-  font-weight: 600;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s;
-  margin-top: 8px;
+  transition: background-color 0.2s, transform 0.2s;
+  margin-top: 5px;
 }
 
 .daftar-tombol-utama:hover {
   background-color: var(--brown);
+}
+
+.daftar-tombol-utama:active {
+  transform: scale(0.99);
 }
 
 .daftar-tombol-utama:disabled {
@@ -323,41 +342,152 @@
 
 .daftar-masuk {
   text-align: center;
-  margin-top: 20px;
+  margin-top: 18px;
+  margin-bottom: 12px;
   color: var(--navy);
-  font-size: 15px;
+  font-size: 13px;
 }
 
-.daftar-masuk a {
+.daftar-masuk-link {
   color: var(--caramel);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 
-.daftar-masuk a:hover {
+.daftar-masuk-link:hover {
   text-decoration: underline;
 }
 
-@media (max-width: 1024px) {
-  .daftar-navigasi,
-  .daftar-konten {
-    padding-left: 20px;
-    padding-right: 20px;
+.daftar-beranda {
+  display: block;
+  text-align: center;
+  color: var(--navy);
+  font-size: 13px;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.daftar-beranda:hover {
+  color: var(--caramel);
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .daftar-halaman {
+    padding: 20px;
   }
+
+  .daftar-kotak {
+    min-height: auto;
+  }
+
+  .daftar-kiri {
+    padding: 30px;
+  }
+
+  .daftar-kanan {
+    padding: 32px;
+  }
+
+  .daftar-badge {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 700px) {
+  .daftar-halaman {
+    padding: 14px;
+    align-items: flex-start;
+  }
+
   .daftar-kotak {
     flex-direction: column;
+    border-radius: 20px;
   }
+
   .daftar-kiri,
   .daftar-kanan {
     width: 100%;
+    box-sizing: border-box;
   }
+
   .daftar-kiri {
-    min-height: 400px;
+    min-height: 300px;
+    padding: 25px;
   }
+
+  .daftar-kiri-logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .daftar-kiri-teks {
+    margin-top: 45px;
+    margin-bottom: 20px;
+  }
+
+  .daftar-judul-utama {
+    font-size: 29px;
+  }
+
+  .daftar-subjudul {
+    font-size: 13px;
+  }
+
+  .daftar-badge {
+    padding: 12px 8px;
+    gap: 8px;
+  }
+
+  .daftar-badge-item {
+    font-size: 10px;
+  }
+
   .daftar-kanan {
-    padding: 40px 32px;
+    padding: 32px 24px;
   }
-  .daftar-nav-menu {
-    display: none;
+
+  .daftar-judul {
+    font-size: 36px;
+  }
+
+  .daftar-daun-kanan-kecil {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 701px) {
+  .daftar-halaman {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .daftar-kotak,
+  .daftar-kiri {
+    min-height: 620px;
+  }
+
+  .daftar-kiri {
+    padding-top: 30px;
+    padding-bottom: 30px;
+  }
+
+  .daftar-kanan {
+    padding-top: 28px;
+    padding-bottom: 28px;
+  }
+
+  .daftar-form {
+    gap: 9px;
+  }
+
+  .daftar-input {
+    height: 48px;
+  }
+
+  .daftar-tombol-utama {
+    height: 49px;
   }
 }

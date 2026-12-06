@@ -7,13 +7,15 @@ import heroImg from '../assets/hero.png'
 import '../styles/Masuk.css'
 
 export default function Masuk() {
-  const { fungsiMasuk } = gunakanOtentikasi()
+  const { fungsiMasuk, fungsiKeluar } = gunakanOtentikasi()
   const arahkan = useNavigate()
   const lokasi = useLocation()
 
   const dariState = lokasi.state?.dari
   const halamanAsal =
-    typeof dariState === 'string' && dariState.startsWith('/') && !dariState.startsWith('//')
+    typeof dariState === 'string' &&
+    dariState.startsWith('/') &&
+    !dariState.startsWith('//')
       ? dariState
       : null
 
@@ -25,8 +27,12 @@ export default function Masuk() {
   const [pesanGalat, setPesanGalat] = useState('')
 
   function tentukanTujuan(peranPengguna) {
-    if (halamanAsal) return halamanAsal
-    if (peranPengguna === 'admin' || peranPengguna === 'agen') return '/admin'
+    if (peranPengguna === 'admin') return '/admin'
+
+    if (halamanAsal && !halamanAsal.startsWith('/admin')) {
+      return halamanAsal
+    }
+
     return '/'
   }
 
@@ -40,11 +46,19 @@ export default function Masuk() {
     }
 
     setSedangMuat(true)
+
     try {
       const hasil = await fungsiMasuk(surel, kataSandi)
-      const peranAsli = hasil?.peran ?? hasil?.pengguna?.peran
-      const peranAkhir = peranAsli ?? (role === 'admin' ? 'admin' : 'pelanggan')
-      arahkan(tentukanTujuan(peranAkhir), { replace: true })
+      const peranAsli = hasil?.pengguna?.peran ?? hasil?.peran
+
+      if (peranAsli !== role) {
+        await fungsiKeluar()
+        throw new Error(
+          `Akun ini bukan akun ${role === 'admin' ? 'Admin' : 'Pelanggan'}. Silakan pilih tab yang sesuai.`
+        )
+      }
+
+      arahkan(tentukanTujuan(peranAsli), { replace: true })
     } catch (err) {
       setPesanGalat(err.message || 'Gagal masuk. Cek email/password kau.')
     } finally {
