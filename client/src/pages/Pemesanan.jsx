@@ -181,7 +181,9 @@ export default function Pemesanan() {
         badan,
         token,
       });
-      setHasil(data?.data ?? data);
+      const hasilData = data?.data ?? data;
+      localStorage.setItem(`transaksi_${hasilData.id_transaksi}`, JSON.stringify(hasilData));
+      setHasil(hasilData);
     } catch (e) {
       setGalatKirim(
         e.status === 401 ? "Sesi Anda berakhir. Silakan masuk lagi." : e.message
