@@ -418,6 +418,30 @@ Urutan: `tanggal_transaksi` terbaru dulu. Belum ada paginasi (cukup untuk sekita
 | 403 | Peran bukan admin atau agen | `Tidak punya hak akses` |
 | 500 | Kesalahan server | `Terjadi kesalahan pada server` |
 
+
+**Hasil Pengujian Postman (6 Desember 2026):**
+
+| Kasus | Status | Hasil |
+| --- | --- | --- |
+| GET seluruh transaksi | 200 | Lulus — berhasil mengambil daftar transaksi |
+| GET dengan filter `jenis_pelunasan=kpr` | 200 | Lulus — berhasil mengambil transaksi KPR |
+| GET dengan filter `status=dibatalkan` | 200 | Lulus — berhasil mengambil transaksi yang dibatalkan |
+| GET dengan filter status tidak valid | 400 | Lulus — permintaan ditolak dengan pesan validasi |
+| GET tanpa token | 401 | Lulus — akses ditolak karena token tidak ada |
+| GET menggunakan token pelanggan | 403 | Lulus — akses ditolak karena peran tidak memiliki hak akses |
+
+**Hasil Pengujian Halaman Admin KPR (6 Desember 2026):**
+
+| Kasus | Hasil |
+| --- | --- |
+| Membuka halaman `/admin/kpr` | Lulus |
+| Menampilkan data transaksi | Lulus |
+| Tombol perubahan status mengikuti `transisi_tersedia` dari backend | Lulus |
+| Mencatat pengajuan ke bank | Lulus |
+| Mencatat keputusan penolakan bank | Lulus |
+| Membatalkan transaksi | Lulus |
+| Memastikan properti ID 5 kembali menjadi `tersedia` setelah pembatalan | Lulus — diverifikasi melalui SQL |
+
 ## 2. Nilai Status Properti (diisi: Bunga)
 
 - `tersedia`
