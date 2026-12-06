@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-  ambilPropertiSementara,
-  ambilDaftarBankSementara,
-} from "../services/dataSementara.js";
+import { ambilProperti, ambilDaftarBank } from "../services/apiProperti.js";
 import {
   formatRupiah,
   hitungSimulasi,
@@ -38,7 +35,7 @@ export default function Pemesanan() {
     setSedangMuat(true);
     setGalat("");
 
-    ambilPropertiSementara(idProperti)
+    ambilProperti(idProperti)
       .then((data) => {
         if (!dibatalkan) setProperti(data);
       })
@@ -56,7 +53,7 @@ export default function Pemesanan() {
 
   useEffect(() => {
     let dibatalkan = false;
-    ambilDaftarBankSementara()
+      ambilDaftarBank()
       .then((data) => {
         if (!dibatalkan) setDaftarBank(data);
       })
