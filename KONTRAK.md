@@ -452,7 +452,7 @@ Urutan: `tanggal_transaksi` terbaru dulu. Belum ada paginasi (cukup untuk sekita
 | Membatalkan transaksi | Lulus |
 | Memastikan properti ID 5 kembali menjadi `tersedia` setelah pembatalan | Lulus — diverifikasi melalui SQL |
 
-## 2. Nilai Status Properti (diisi: Bunga)
+## 2. Nilai Status Properti (Bunga)
 
 - `tersedia`
 - `dipesan`
@@ -488,7 +488,7 @@ Urutan: `tanggal_transaksi` terbaru dulu. Belum ada paginasi (cukup untuk sekita
 | GET `/api/properti/4` | 200 | Lulus — berhasil mengambil detail The Skyline Premium Residence |
 | GET `/api/properti/4/foto` | 200 | Lulus — berhasil mengambil URL foto dari Supabase Storage |
 
-## 3. Nilai Status Transaksi (diisi: Sri)
+## 3. Nilai Status Transaksi (Sri)
 
 - `menunggu_pembayaran`
 - `menunggu_dp`
@@ -500,7 +500,7 @@ Urutan: `tanggal_transaksi` terbaru dulu. Belum ada paginasi (cukup untuk sekita
 - `lunas`
 - `dibatalkan`
 
-## 4. Nilai Status Pembayaran (diisi: Mei)
+## 4. Nilai Status Pembayaran (Mei)
 
 - `tertunda`
 - `menunggu_verifikasi`
@@ -559,7 +559,7 @@ Perpindahan di luar tabel ini ditolak dengan status 409.
 - [ ] Sri: halaman pemesanan dan status KPR di main
 - [ ] Mei: halaman pembayaran dan verifikasi di main
 
-## 7. Autentikasi (diisi: Friska)
+## 7. Autentikasi (Friska)
 
 - Token dikirim lewat header `Authorization: Bearer <token>`.
 - Isi token: `sub` (id_pengguna) dan `peran` (admin / agen / pelanggan).
